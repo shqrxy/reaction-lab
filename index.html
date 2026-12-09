@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaction lab 3D</title>
+<meta name="description" content="Free study tool for organic chemistry: watch reaction mechanisms in 3D and see exam-style arrow-pushing in 2D.">
+<meta name="claude:search" content="A study app for organic chemistry mechanisms in 3D. Students pick a reaction from a library grouped by chapter, watch ball-and-stick molecules move with electron-pushing arrows and orbitals, and drag along the energy curve to scrub through each step. A side panel lets them type a reaction, paste a screenshot of one, or ask Claude questions about the mechanism, and Claude can move the model while it explains. Like a molecular model kit with a tutor beside it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a calm study partner: clear, encouraging, never noisy
+   IDEA a molecular model kit on a clean white bench, with a tutor sitting beside it
+   PICTURE the live 3D molecule on a soft grey bench, the energy curve under it as the scrubber
+   COLOUR white ground, ink #13233a, one study blue #2f6df6 for selection and electron flow, soft grey panels
+   TYPE Plus Jakarta Sans throughout: 800 titles, 600 controls, 400 explanations
+   LAYOUT library left, model centre, Ask Claude right; library becomes a chip row and Ask drops below on smaller screens */
+:root{color-scheme:light;--bg:#ffffff;--ink:#13233a;--mut:#5b6878;--soft:#f4f6f9;--line:#e3e8ef;--blue:#2f6df6;--blue-t:#edf2ff;--bad:#c8343a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:#cfdcff;color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px;white-space:nowrap;transition:border-color .18s,background .18s,box-shadow .18s,transform .12s}
+.btn:hover:not(:disabled){border-color:#c5cfdd;box-shadow:0 2px 8px #13233a14}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover:not(:disabled){background:#245fe0;box-shadow:0 4px 14px #2f6df645}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--soft);box-shadow:none}
+.btn[aria-pressed=true]{background:var(--blue-t);border-color:#b9ccff;color:#1d4fc4}
+.icon{width:44px;padding:0;justify-content:center}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;color:var(--mut);transition:background .18s,color .18s,box-shadow .18s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #13233a1f}
+/* top */
+.top{position:sticky;top:0;z-index:5;background:#ffffffeb;backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1680px;margin:0 auto;padding:10px max(2vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+.brand svg{width:30px;height:30px}
+.top .cur{font-size:14px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sp{flex:1}
+.top a{color:var(--mut);font-size:14px;font-weight:600;text-decoration:none;padding:8px 10px;border-radius:10px}
+.top a:hover{background:var(--soft);color:var(--ink)}
+/* layout */
+main{max-width:1680px;margin:0 auto;padding:20px max(2vw,14px) 32px;display:grid;grid-template-columns:270px minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media(max-width:1280px){main{grid-template-columns:minmax(0,1fr) 360px}.lib{grid-column:1/-1}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+/* library */
+.lib{position:sticky;top:84px;display:grid;gap:10px;max-height:calc(100vh - 104px);overflow:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#d4dbe5 transparent}
+.filter{position:relative}
+.filter input{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 12px 0 38px;font-size:16px;transition:border-color .18s,background .18s}
+.filter input:focus{background:#fff;border-color:var(--blue);outline:none;box-shadow:0 0 0 4px #2f6df622}
+.filter svg{position:absolute;left:12px;top:13px;color:var(--mut)}
+.ch h4{margin:10px 8px 4px;font-size:13px;color:var(--mut);font-weight:700}
+.item{width:100%;display:block;text-align:left;padding:9px 10px;border-radius:12px;border:1px solid transparent;background:none;transition:background .18s,border-color .18s}
+.item:hover{background:var(--soft)}
+.item b{display:block;font-size:15px;font-weight:700}
+.item span{display:block;font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.item[aria-current=true]{background:var(--blue-t);border-color:#c9d8ff}
+.steps{list-style:none;margin:4px 0 8px;padding:0 0 0 10px;display:grid;gap:2px}
+.steps button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;min-height:38px;padding:4px 8px;border-radius:10px;border:0;background:none;font-size:14px;font-weight:500;color:var(--mut);transition:background .18s,color .18s}
+.steps button:hover{background:var(--soft);color:var(--ink)}
+.steps .n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-size:12px;font-weight:700}
+.steps button.on{color:var(--ink);font-weight:700}
+.steps button.on .n{background:var(--blue);border-color:var(--blue);color:#fff}
+.empty{font-size:14px;color:var(--mut);padding:8px}
+@media(max-width:1280px){.lib{position:static;max-height:none;overflow:visible;display:flex;gap:8px;align-items:center;overflow-x:auto;padding-bottom:4px}
+ .filter{flex:0 0 220px}#libList{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.ch{display:contents}.ch h4,.steps{display:none}.item{flex:none;width:auto;padding:6px 12px;border:1px solid var(--line);border-radius:999px}.item span{display:none}.item b{font-size:14px;white-space:nowrap}}
+/* model */
+.colM{display:grid;gap:12px}
+.head h1{font-size:clamp(24px,2.1vw,30px);font-weight:800}
+.head p{margin:.3em 0 0;color:var(--mut)}
+#stageWrap{height:clamp(360px,56vh,600px)}
+.stg{position:relative;height:100%;border-radius:20px;overflow:hidden;background:radial-gradient(90% 80% at 50% 35%,#ffffff 0%,#f1f4f8 55%,#e4e9f0 100%);border:1px solid var(--line);touch-action:none;cursor:grab}
+.stg:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab span{position:absolute;left:0;top:0;font:700 13px/1 "Plus Jakarta Sans",sans-serif;color:#13233a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;white-space:nowrap}
+#lab span i{font-style:normal;margin-left:2px;padding:1px 5px;border-radius:6px;background:var(--blue);color:#fff;text-shadow:none;font-size:12px;vertical-align:super}
+#hName{display:none}
+#chip{position:absolute;right:14px;top:12px;pointer-events:none;background:#ffffffd9;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;max-width:70%;transition:background .2s,color .2s,border-color .2s}
+#chip.ts{background:var(--ink);color:#fff;border-color:var(--ink)}
+#viewSw{position:absolute;left:12px;top:12px;z-index:3;background:#ffffffe6}
+#mech2d{position:absolute;inset:0;z-index:2;background:#fff;display:flex;flex-direction:column;padding:60px 0 0;cursor:default}
+#strip{flex:1;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 20px 60px;scrollbar-width:thin;scrollbar-color:#d4dbe5 transparent}
+.p2{flex:none;display:grid;justify-items:center;gap:6px;padding:10px 14px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;transition:border-color .18s,box-shadow .18s,opacity .18s;opacity:.72}
+.p2:hover{opacity:1;border-color:#c5cfdd}
+.p2.on{opacity:1;border-color:#9db8ff;box-shadow:0 0 0 3px #2f6df622}
+.p2 svg{display:block;max-height:calc(56vh - 150px);width:auto;height:auto}
+.p2n{font-size:12px;font-weight:700;color:var(--mut)}.p2.on .p2n{color:#1d4fc4}
+.p2c{font-size:13px;font-weight:600;color:var(--ink);max-width:300px;text-align:center;line-height:1.35}
+.rarr{flex:none;font-size:26px;color:#9aa6b6}
+#copy2d{position:absolute;right:14px;bottom:12px;min-height:38px;font-size:14px}
+#hintRot{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--mut);pointer-events:none}
+#read{display:flex;flex-wrap:wrap;gap:6px}#read:empty{display:none}
+#read span{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-size:12px;color:var(--mut);white-space:nowrap}
+#read span b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:4px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bar .sp{flex:1}
+#curve{position:relative;height:118px;border-radius:16px;border:1px solid var(--line);background:#fff;touch-action:none;cursor:ew-resize}
+#curve svg{position:absolute;inset:0;width:100%;height:100%}
+.card{border-radius:16px;padding:16px 18px;border:1px solid var(--line);background:#fff}
+.card h3{font-size:17px}
+.card p{margin:.4em 0 0}
+#note{background:var(--soft)}
+/* ask */
+.ask{position:sticky;top:84px;display:flex;flex-direction:column;height:calc(100vh - 104px);min-height:520px;border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden}
+@media(max-width:900px){.ask{position:static;height:auto;min-height:0}}
+.ask header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.ask header h2{font-size:18px;display:flex;align-items:center;gap:8px}
+.ask header p{margin:.2em 0 0;font-size:13px;color:var(--mut)}
+#log{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#d4dbe5 transparent}
+@media(max-width:900px){#log{max-height:60vh}}
+.msg{max-width:92%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.me img{display:block;max-width:100%;max-height:160px;border-radius:8px;margin-bottom:6px;background:#fff}
+.msg.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.msg.ai.err{background:#fdeeee;color:#8f2227}
+.msg .act{display:block;margin-top:6px;font-size:12px;font-weight:600;color:#1d4fc4}
+.msg.ai.wait{color:var(--mut)}
+.sugs{display:flex;flex-wrap:wrap;gap:6px}
+.sugs button{min-height:34px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--ink);text-align:left;transition:border-color .18s,background .18s}
+.sugs button:hover{border-color:#b9ccff;background:var(--blue-t)}
+.comp{border-top:1px solid var(--line);padding:10px 12px 12px;display:grid;gap:8px;transition:background .18s}
+.comp.drag{background:var(--blue-t)}
+.thumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.thumb img{width:56px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:flex-end}
+#ta{flex:1;resize:none;min-height:44px;max-height:160px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:11px 12px;font-size:16px;line-height:1.4;transition:border-color .18s,background .18s}
+#ta:focus{background:#fff;border-color:var(--blue);outline:none;box-shadow:0 0 0 4px #2f6df622}
+.small{font-size:12px;color:var(--mut);margin:0}
+/* helper */
+.helper{max-width:1680px;margin:0 auto;padding:0 max(2vw,14px) 40px}
+.helper .card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;align-items:end;padding:20px}
+.helper h2{font-size:22px;grid-column:1/-1}
+.helper label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:var(--mut)}
+.helper select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:#fff}
+#verdict{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+#verdict b{font-size:20px;font-weight:800}
+#verdict p{margin:0;flex:1 1 320px;color:var(--mut)}
+/* tag */
+.tag{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-top:10px;padding:5px 12px;border-radius:999px;background:var(--blue-t);color:#1d4fc4;font-size:14px;line-height:1.35}
+.tag b{font-weight:800}
+.faceW{display:flex;align-items:center;gap:8px}.faceW>span{font-size:13px;font-weight:600;color:var(--mut)}
+.mk{display:grid;gap:4px}.mk span{font-size:13px;font-weight:700;color:var(--mut);padding:0 4px}
+.mk select{width:100%;min-height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 10px;font-weight:600;font-size:14px}
+@media(max-width:1280px){.mk{flex:0 0 200px;grid-template-columns:auto 1fr;align-items:center}}
+/* SN/E chart */
+.chart .card{padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.chart h2{font-size:22px}
+.chart .sub{margin:0;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;font-weight:600;color:var(--mut);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.gwrap{overflow-x:auto;padding-bottom:4px}
+.gt{display:grid;grid-template-columns:64px repeat(4,minmax(150px,1fr));gap:8px;min-width:700px}
+.gh{padding:4px 6px}.gh b{display:block;font-size:14px;font-weight:800;line-height:1.25}.gh span{display:block;font-size:12px;color:var(--mut);line-height:1.35;margin-top:3px}
+.gr{display:grid;place-items:center;font-size:22px;font-weight:800;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.gc{display:flex;gap:6px;min-height:78px}
+.mc{flex:var(--w,1);min-width:0;display:grid;place-content:center;gap:2px;border-radius:12px;border:1px solid;font-weight:800;font-size:20px;transition:filter .18s,transform .12s,box-shadow .18s;padding:4px}
+.mc small{font-size:11px;font-weight:700;letter-spacing:.02em;opacity:.8}
+.mc.SN{background:#fdecec;border-color:#f2b6b9;color:#b4232a}.mc.E{background:#e9f0ff;border-color:#b9ccff;color:#1d4fc4}
+.mc.X{background:#f1f3f6;border-color:var(--line);color:#5b6878;font-size:15px;cursor:default}
+.mc:not(.X):hover{box-shadow:0 4px 12px #13233a1f;transform:translateY(-1px)}
+.mc.minor{font-size:15px}
+footer{max-width:1680px;margin:0 auto;padding:0 max(2vw,14px) 40px;font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><line x1="9" y1="21" x2="16" y2="9" stroke="#13233a" stroke-width="2.6"/><line x1="16" y1="9" x2="24" y2="20" stroke="#13233a" stroke-width="2.6"/><circle cx="16" cy="9" r="5" fill="#5a5f68"/><circle cx="8" cy="22" r="4.5" fill="#e0342b"/><circle cx="24.5" cy="21" r="4" fill="#2f6df6"/></svg>Reaction lab</div>
+ <span class="sp"></span>
+ <a href="#chart">SN1 / SN2 / E1 / E2 chart</a>
+ <a href="#which">Which mechanism?</a>
+</div></header>
+
+<main>
+ <nav class="lib" aria-label="Reaction library">
+  <div class="filter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="filt" type="search" placeholder="Filter reactions" aria-label="Filter reactions"></div>
+  <label class="mk"><span>Make a…</span><select id="mk" aria-label="Filter by what you want to make"><option value="">Any product</option></select></label>
+  <div id="libList"></div>
+ </nav>
+
+ <section class="colM" aria-label="3D model">
+  <div class="head"><h1 id="rName"></h1><p id="rEq"></p><p class="tag" id="rTag"></p></div>
+  <div id="stageWrap"><div class="stg" id="stage"><canvas id="cv" aria-label="3D model of the reaction"></canvas><div id="lab"></div><span id="hName"></span><span id="chip"></span><span id="hintRot">Drag to rotate · scroll or pinch to zoom</span><div id="mech2d" hidden><div id="strip"></div><button class="btn" id="copy2d" type="button">Copy as image</button></div><div class="seg" id="viewSw" role="group" aria-label="View"><button type="button" data-m="3d" aria-pressed="true">3D model</button><button type="button" data-m="2d" aria-pressed="false">2D arrows</button></div></div></div>
+  <div id="read"></div>
+  <div class="bar">
+   <button class="btn" id="play" type="button"><svg class="i" viewBox="0 0 24 24" id="playI"></svg><span>Play</span></button>
+   <button class="btn" id="tArr" type="button" aria-pressed="true">Electron arrows</button>
+   <button class="btn" id="tOrb" type="button" aria-pressed="true">Orbitals</button>
+   <button class="btn" id="tLab" type="button" aria-pressed="false">All labels</button>
+   <select id="speed" class="btn" aria-label="Speed" style="padding:0 10px"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+   <span class="sp"></span>
+   <div class="bar" id="views"></div>
+   <div class="faceW" id="faceG" hidden><span id="faceL"></span><div class="seg" id="faceS" role="group"></div></div>
+  </div>
+  <div id="curve" aria-label="Energy curve: drag to move through the reaction" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg id="esvg"></svg></div>
+  <div class="card" id="note"><h3 id="nT"></h3><p id="nX"></p></div>
+ </section>
+
+ <aside class="ask" aria-label="Ask Claude">
+  <header><h2><svg class="i" viewBox="0 0 24 24" style="color:var(--blue)"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask Claude</h2><p>Type a reaction, paste a screenshot of one, or ask about what you’re watching.</p></header>
+  <div id="log" aria-live="polite"></div>
+  <form class="comp" id="comp" autocomplete="off">
+   <div class="sugs" id="sugs"></div>
+   <div class="thumb" id="thumb" hidden><img id="thumbImg" alt="Attached screenshot"><span id="thumbName"></span><button class="btn ghost" type="button" id="thumbX" style="min-height:32px;padding:0 8px;font-size:13px">Remove</button></div>
+   <div class="row">
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <button class="btn icon" type="button" id="attach" aria-label="Attach a screenshot" title="Attach a screenshot"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/></svg></button>
+    <textarea id="ta" rows="1" placeholder="Ask about this reaction…" aria-label="Your question"></textarea>
+    <button class="btn pri icon" type="submit" id="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   </div>
+   <p class="small" id="askNote">Answers use your claude.ai account. Paste or drop an image anywhere in this box.</p>
+  </form>
+ </aside>
+</main>
+
+<section class="helper" id="which"><div class="card">
+ <h2>Not sure which mechanism?</h2>
+ <div><label for="sub">Carbon holding the halide</label><select id="sub"><option value="m1">Methyl or primary (CH₃X, RCH₂X)</option><option value="s2" selected>Secondary (R₂CHX)</option><option value="t3">Tertiary (R₃CX)</option></select></div>
+ <div><label for="rg">Reagent</label><select id="rg"><option value="nuc">Good nucleophile, weak base (I⁻, CN⁻, N₃⁻, RS⁻)</option><option value="sb" selected>Strong base and nucleophile (OH⁻, MeO⁻, EtO⁻)</option><option value="bulky">Bulky strong base (t-BuO⁻, LDA)</option><option value="weak">Weak nucleophile, weak base (H₂O, ROH)</option></select></div>
+ <div id="verdict"></div>
+</div></section>
+<section class="helper chart" id="chart"><div class="card">
+ <h2>SN1, SN2, E1 or E2?</h2>
+ <p class="sub">Find the carbon holding the leaving group (row) and the reagent type (column). Click any cell to watch that mechanism in 3D.</p>
+ <div class="legend"><span><i style="background:#fdecec;border:1px solid #f2b6b9"></i>Substitution</span><span><i style="background:#e9f0ff;border:1px solid #b9ccff"></i>Elimination</span><span>Smaller box = minor product</span></div>
+ <div class="gwrap"><div class="gt" id="gt"></div></div>
+</div></section>
+<footer>Models use idealized textbook geometry moved along hand-built reaction paths. They show what the mechanism means in space; they are not quantum-chemistry calculations. Energy curves are qualitative. Claude can make mistakes; check important answers against your notes.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+/* ---------- vector helpers ---------- */
+const A=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],S=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],M=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+L=a=>Math.hypot(a[0],a[1],a[2]),N=a=>{const l=L(a)||1;return M(a,1/l)},LP=(a,b,t)=>A(a,M(S(b,a),t));
+const cl=x=>x<0?0:x>1?1:x,sm=x=>x*x*(3-2*x),sg=(t,a,b)=>sm(cl((t-a)/(b-a))),win=(t,a,b,c,d)=>sg(t,a,b)*(1-sg(t,c,d));
+const T3=1/3,S3=Math.sqrt(8/9),rad=Math.PI/180;
+const sl=(a,b,t)=>N(LP(a,b,t));
+function umb(ax,s,ref=[0,0,1]){const a=N(ax);let u=X(a,ref);if(L(u)<.15)u=X(a,[0,1,0]);u=N(u);const w=X(a,u),r=Math.sqrt(Math.max(0,1-s*s));
+  return[0,1,2].map(i=>{const p=i*2.0944;return N(A(M(a,s),A(M(u,r*Math.cos(p)),M(w,r*Math.sin(p)))))})}
+function tet2(a,b){const m=M(A(a,b),-.5),n=N(X(a,b)),h=Math.sqrt(Math.max(0,1-D(m,m)));return[N(A(m,M(n,h))),N(S(m,M(n,h)))]}
+function pair(P,Q){return D(P[0],Q[0])+D(P[1],Q[1])>=D(P[0],Q[1])+D(P[1],Q[0])?Q:[Q[1],Q[0]]}
+const dir=(sx,phi)=>{const r=Math.sqrt(1-sx*sx);return[sx,r*Math.sin(phi*rad),r*Math.cos(phi*rad)]};
+function sp2pair(u,n){const w=N(X(n,u));return[N(A(M(u,-.5),M(w,.866))),N(A(M(u,-.5),M(w,-.866)))]}
+
+class Fr{constructor(){this.at=[];this.bd=[];this.ar=[];this.orb=[];this.ch={};this.st=null;this.m=[]}
+  a(e,p){this.at.push({e,p});return this.at.length-1}
+  b(i,j,o=1){this.bd.push([i,j,o])}
+  h(i,d,len=1.09){const k=this.a('H',A(this.at[i].p,M(d,len)));this.b(i,k);return k}
+  c(i,s){this.ch[i]=s}
+  arrow(f,t,v,h){const bad=x=>x===-1||(Array.isArray(x)&&x.includes(-1));if(v>.02&&!bad(f)&&!bad(t))this.ar.push({f,t,v,h})}
+  o(i,d,s,v,kind,ph=1){if(v>.02)this.orb.push({i,d,s,v,kind,ph})}
+  P(i){return this.at[i].p}}
+function alkyl(F,pi,d,n,ref=[1,0,0],out){const c=F.a('C',A(F.P(pi),M(d,1.54)));F.b(pi,c);const ds=umb(d,T3,ref);
+  if(n>1){const k=out?ds.reduce((b,x,i)=>D(x,out)>D(ds[b],out)?i:b,0):0;alkyl(F,c,ds[k],n-1,ref,out);ds.forEach((x,i)=>{if(i!==k)F.h(c,x)})}else ds.forEach(x=>F.h(c,x));return c}
+
+/* ---------- reaction library ---------- */
+const RX=[
+{id:'sn2',name:'SN2: backside attack',short:'SN2',eq:'(<i>R</i>)-2-bromobutane + Nu<sup>−</sup> (CN<sup>−</sup>, OH<sup>−</sup> or HS<sup>−</sup>) → inverted product + Br<sup>−</sup>',tag:['Inversion','Backside attack'],makes:['R–Nuc','Alcohol'],faces:['CN⁻','OH⁻','HS⁻'],faceL:'Nucleophile',
+ keys:['sn2','backside','walden','inversion','cyanide','cn','nacn','kcn','iodide','azide','n3','hs','thiolate'],
+ ctr:[0,0,0],r:15,view:[.25,.55,1],
+ views:[['Along Nu–C–Br axis',[-1,.02,.02]],['Side',[0,.3,1]]],
+ steps:[[0,.2,'The nucleophile lines up behind carbon','The nucleophile (switch between CN⁻, OH⁻ and HS⁻ above) approaches 180° from the C–Br bond. The front is blocked by Br, and the back is where the empty σ* orbital of C–Br is biggest (the blue lobe).'],
+  [.2,.46,'New bond forms as the old one breaks','There is only one step and no intermediate. The bond to the nucleophile grows while C–Br stretches.'],
+  [.46,.56,'Transition state','Carbon is briefly five-coordinate (trigonal bipyramidal). The H, CH₃ and ethyl lie flat in one plane, with Nu and Br half-bonded on opposite sides. Both reactants are in this step, so rate = k[RBr][Nu⁻].'],
+  [.56,.8,'The umbrella flips','The three groups snap through to the other side like an umbrella in the wind. This is Walden inversion: check the R/S label below.'],
+  [.8,1,'Bromide leaves','Br⁻ is a weak base, so it is a good leaving group. A tosylate (OTs) works the same way and is an even better leaving group.']],
+ E:[[0,.3,'Reactants'],[.5,1,'TS ‡'],[1,.08,'Products']],
+ build(t,face=0){const F=new Fr();const NU=[['C',1.47],['O',1.43],['S',1.82]][face]||['C',1.47];const p1=sg(t,.2,.5),p2=sg(t,.5,.8),s=-T3+T3*p1+T3*p2;
+  const c=F.a('C',[0,0,0]);const dN=6-2.7*sg(t,0,.2)-1.3*p1-.53*p2,dBr=1.94+.46*p1+.6*p2+2.8*sg(t,.8,1);
+  const br=F.a('Br',[dBr,0,0]);F.b(c,br,1-.5*p1-.5*p2);
+  const cn=F.a(NU[0],[-dN-NU[1]+1.47,0,0]);F.b(c,cn,.5*p1+.5*p2);if(face===0){const n=F.a('N',[-dN-1.16,0,0]);F.b(cn,n,3)}else F.h(cn,N([-.33,.94,0]),face===1?.96:1.34);
+  const h=F.h(c,dir(s,90)),me=alkyl(F,c,dir(s,210),1),et=alkyl(F,c,dir(s,330),2,[0,0,1],dir(0,330));
+  if(p1<.5)F.c(cn,'−');else if(p2<.5){F.c(cn,'δ−');F.c(br,'δ−')}else F.c(br,'−');
+  const v=win(t,.06,.14,.44,.5);F.arrow(cn,c,v);F.arrow([c,br],br,v);
+  F.o(c,[-1,0,0],1.25,win(t,0,.04,.36,.48),'lobe',1);
+  if(t<.44)F.st={c,p:[br,et,me,h]};else if(t>.56)F.st={c,p:[cn,et,me,h]};
+  F.m=[['C–Br distance',[c,br]],['C–Nu distance',[c,cn]],['Nu–C–Br angle',[cn,c,br]]];return F}},
+
+{id:'sn1',name:'SN1: carbocation first',short:'SN1',tag:['Racemization','A flat carbocation can be attacked from either face'],makes:['Alcohol','R–Nuc'],eq:'3-bromo-3-methylhexane + H<sub>2</sub>O → 3-methylhexan-3-ol + H<sub>3</sub>O<sup>+</sup> + Br<sup>−</sup>',
+ keys:['sn1','e1','carbocation','racemic','racemization','solvolysis','tertiary','tert','3-bromo','3-methyl','2-methyl','water','h2o','ethanol','methanol','etoh','meoh','solvolysis'],
+ ctr:[0,0,0],r:19,view:[.3,.6,1],faces:['Back face','Front face'],faceL:'Water attacks',
+ views:[['Along C–Br axis',[1,.02,.02]],['Side',[0,.3,1]]],
+ steps:[[0,.3,'Ionization (slow step)','C–Br breaks on its own and Br leaves with both electrons. Only the substrate is in this step, so rate = k[RBr]. Tertiary works best: three alkyl groups stabilize the cation.'],
+  [.3,.42,'Flat carbocation','Carbon is now sp², trigonal planar, with an empty p orbital (white lobes) open on both faces.'],
+  [.42,.6,'Water attacks','Water can add to either lobe. Switch the attack face: one face gives inversion, the other retention, so a chiral substrate gives a nearly racemic product.'],
+  [.6,.85,'Deprotonation','A second water pulls the extra H⁺ off the oxonium ion.'],
+  [.85,1,'Tertiary alcohol','Products: 3-methylhexan-3-ol, H₃O⁺ and Br⁻.']],
+ E:[[0,.22,'Reactant'],[.16,1,'TS1 ‡'],[.36,.68,'Carbocation'],[.5,.78,'TS2 ‡'],[.64,.36,'Oxonium'],[.74,.48,'TS3 ‡'],[1,.06,'Products']],
+ build(t,face){const F=new Fr();const side=face?1:-1;const p1=sg(t,.03,.3),pa=sg(t,.42,.6),pd=sg(t,.66,.82);
+  const s=-T3+T3*p1+(-side*T3)*pa;
+  const c=F.a('C',[0,0,0]);const dr=sg(t,.1,.35);const br=F.a('Br',[1.94+3.3*p1,3.5*dr,2.5*dr]);F.b(c,br,1-p1);
+  const me=alkyl(F,c,dir(s,90),1),et=alkyl(F,c,dir(s,210),2,[1,0,0],dir(0,210)),pr=alkyl(F,c,dir(s,330),3,[1,0,0],dir(0,330));
+  const ax=[side,0,0];const dW=6.5-2.5*sg(t,.3,.42)-2.5*pa;const o1=F.a('O',M(ax,dW));F.b(c,o1,pa);
+  const ud=umb(ax,.41-.08*pa),hk=ud[1],o1p=F.P(o1);
+  const wd=N(A(hk,M(ax,.8))),D2=6-3*sg(t,.58,.66)-.1*pd+3*sg(t,.84,1);const o2=F.a('O',A(o1p,M(wd,D2)));
+  const hK=F.a('H',LP(A(o1p,M(hk,.96)),A(F.P(o2),M(wd,-.98)),pd));F.b(o1,hK,1-pd);F.b(o2,hK,pd);
+  F.h(o1,ud[2],.96);const u2=umb(wd,.41-.08*pd);F.h(o2,u2[1],.96);F.h(o2,u2[2],.96);
+  if(p1>.5&&pa<.5)F.c(c,'+');if(p1>.5)F.c(br,'−');if(pa>.5&&pd<.5)F.c(o1,'+');if(pd>.5)F.c(o2,'+');
+  const v=win(t,0,.04,.14,.2);F.arrow([c,br],br,v);const v2=win(t,.38,.43,.5,.55);F.arrow(o1,c,v2);
+  const v3=win(t,.6,.65,.72,.76);F.arrow(o2,hK,v3);F.arrow([o1,hK],o1,v3);
+  F.o(c,[1,0,0],1.05,win(t,.18,.28,.46,.54),'empty');
+  if(t<.1)F.st={c,p:[br,pr,et,me]};else if(t>.56)F.st={c,p:[o1,pr,et,me]};else F.st={c,p:null};
+  F.m=[['C–Br distance',[c,br]],['C–O distance',[c,o1]]];return F}},
+
+{id:'e2',name:'E2: anti-periplanar elimination',short:'E2',tag:['Zaitsev alkene','H and leaving group anti-periplanar'],makes:['Alkene'],eq:'2-bromobutane + OH<sup>−</sup> → <i>trans</i>-2-butene + H<sub>2</sub>O + Br<sup>−</sup>',
+ keys:['e2','elimination','anti','periplanar','zaitsev','alkene','tbuo','tert-butoxide','kotbu','lda','ethoxide','etoneu','oet','methoxide','ome','oh','hydroxide','naoh','koh','heat','base'],
+ ctr:[0,.3,0],r:15,view:[.35,.45,1],
+ views:[['Newman (down C2→C3)',[-1,.02,.03]],['Side',[0,.2,1]]],
+ steps:[[0,.25,'Line up anti-periplanar','The H being removed and the Br must be 180° apart (anti-periplanar). Click the Newman view: H points up, Br points down, and the two CH₃ groups are anti.'],
+  [.25,.75,'One concerted step','The base pulls off H, the C–H electrons swing in to make the π bond, and Br leaves, all at once. Rate = k[RBr][base]. Watch the two p orbitals line up into the π bond.'],
+  [.75,1,'trans-2-Butene','The CH₃ groups were anti in the reacting conformer, so they end up on opposite sides of the C=C: the E (trans) alkene. It is also the Zaitsev (more substituted) product.']],
+ E:[[0,.3,'Reactants'],[.5,1,'TS ‡'],[1,.12,'Products']],
+ build(t){const F=new Fr();const p=sg(t,.25,.75),aw=sg(t,.75,1);const Lc=1.54-.2*p,sx=-T3-(.5-T3)*p;
+  const c2=F.a('C',[-Lc/2,0,0]),c3=F.a('C',[Lc/2,0,0]);F.b(c2,c3,1+p);
+  const d2=ph=>dir(sx,ph),d3=ph=>{const d=dir(sx,ph);return[-d[0],d[1],d[2]]};
+  const dBr=[-T3,-S3,0];const br=F.a('Br',A(F.P(c2),M(dBr,1.94+.9*p+3*aw)));F.b(c2,br,1-p);
+  F.h(c2,d2(150+30*p));const c1=alkyl(F,c2,d2(30-30*p),1);
+  F.h(c3,d3(330+30*p));const c4=alkyl(F,c3,d3(210-30*p),1);
+  const dH=[T3,S3,0],c3p=F.P(c3),Dd=5.5-2.2*sg(t,0,.25)-.3*p+3*aw;const o=F.a('O',A(c3p,M(dH,Dd)));
+  const ha=F.a('H',LP(A(c3p,M(dH,1.09)),A(F.P(o),M(dH,-.96)),p));F.b(c3,ha,1-p);F.b(o,ha,p);F.h(o,N(A(M(dH,.26),[0,0,.97])),.96);
+  if(p<.5)F.c(o,'−');else F.c(br,'−');
+  const v=win(t,.12,.2,.45,.55);F.arrow(o,ha,v);F.arrow([c3,ha],[c2,c3],v);F.arrow([c2,br],br,v);
+  const vp=sg(t,.38,.62);F.o(c2,[0,1,0],.8,vp,'p',1);F.o(c3,[0,1,0],.8,vp,'p',1);
+  F.m=[['H–C–C–Br dihedral',[ha,c3,c2,br]],['C–C bond',[c2,c3]],['CH₃–C–C–CH₃ dihedral',[c1,c2,c3,c4]]];return F}},
+
+{id:'markovnikov',name:'Adding HBr to an alkene (Markovnikov)',short:'HBr + alkene',tag:['Markovnikov','More stable carbocation'],makes:['Alkyl halide'],eq:'propene + HBr → 2-bromopropane',
+ keys:['markovnikov','hbr','hcl','hi','hx','propene','ethene','alkene','butene','electrophilic','addition','hydrohalogenation','propylene'],
+ ctr:[0,.9,0],r:15,view:[.35,.35,1],
+ views:[['Side',[0,.15,1]],['Down the C=C',[1,.15,.05]]],
+ steps:[[0,.15,'π electrons meet the proton','The C=C π bond (blue lobes) sits above and below the plane, so it is electron-rich. H–Br is polarized Hδ+–Brδ−.'],
+  [.15,.45,'Protonation (slow step)','The π bond grabs H⁺ and puts it on C1, the CH₂ end. That leaves the + on C2, a secondary carbocation, which is more stable than a primary one. That is the reason behind Markovnikov’s rule.'],
+  [.45,.6,'Carbocation intermediate','C2 is flat with an empty p orbital. Br⁻ drifts over to it.'],
+  [.6,.88,'Bromide attacks','Br⁻ bonds to C2. Either face works; here both faces give the same achiral product.'],
+  [.88,1,'2-Bromopropane','H went to the carbon that already had more H; Br went to the more substituted carbon.']],
+ E:[[0,.35,'Reactants'],[.3,1,'TS1 ‡'],[.52,.6,'Carbocation'],[.74,.7,'TS2 ‡'],[1,.05,'Product']],
+ build(t){const F=new Fr();const p1=sg(t,.15,.45),m=sg(t,.45,.6),p2=sg(t,.6,.88);const Lc=1.34+.14*p1+.06*p2;
+  const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,2-p1);
+  const hb1=N([-T3,S3,0]),hb2=N([T3,S3,0]);
+  const s1=[[-.5,0,.866],[-.5,0,-.866]],t1=pair(s1,tet2([1,0,0],hb1));F.h(c1,sl(s1[0],t1[0],p1));F.h(c1,sl(s1[1],t1[1],p1));
+  const s2=[[.5,0,.866],[.5,0,-.866]],t2=pair(s2,tet2([-1,0,0],hb2));const me=alkyl(F,c2,sl(s2[0],t2[0],p2),1,[0,1,0]);F.h(c2,sl(s2[1],t2[1],p2));
+  const c1p=F.P(c1),dH=4.2-1.2*sg(t,0,.15)-1.91*p1;const hn=F.a('H',A(c1p,M(hb1,dH)));F.b(c1,hn,p1);
+  let bp;if(t<.6){bp=LP(A(c1p,M(hb1,dH+1.41+1.6*p1)),A(F.P(c2),M(hb2,3.2)),m);bp=A(bp,[0,1.2*Math.sin(Math.PI*m),0])}
+  else bp=A(F.P(c2),M(hb2,3.2-1.26*p2));
+  const br=F.a('Br',bp);F.b(hn,br,1-p1);F.b(c2,br,p2);
+  if(p1<.3){F.c(hn,'δ+');F.c(br,'δ−')}if(p1>.5&&p2<.5){F.c(c2,'+');F.c(br,'−')}
+  const v1=win(t,.05,.12,.38,.45);F.arrow([c1,c2],hn,v1);F.arrow([hn,br],br,v1);F.arrow(br,c2,win(t,.55,.62,.8,.86));
+  const vp=1-sg(t,.2,.4);F.o(c1,[0,1,0],.8,vp,'p',1);F.o(c2,[0,1,0],.8,vp,'p',1);F.o(c2,[0,1,0],.95,win(t,.4,.48,.66,.78),'empty');
+  F.m=[['C1–C2 bond',[c1,c2]],['C2–Br distance',[c2,br]]];return F}}
+];
+/* ---------- shared builders for the course reactions ---------- */
+const Y=[0,1,0],XA=[1,0,0],ZA=[0,0,1];
+const uv=(F,i,j)=>N(S(F.P(j),F.P(i)));
+const flat=(a,b)=>M(N(A(a,b)),-1);
+function slots(a,b,add){const[t1,t2]=tet2(a,b);return D(t1,add)>=D(t2,add)?[t1,t2]:[t2,t1]}
+function match(As,Bs){const used=new Set();return As.map(a=>{let bi=0,bv=-9;Bs.forEach((b,i)=>{if(!used.has(i)&&D(a,b)>bv){bv=D(a,b);bi=i}});used.add(bi);return Bs[bi]})}
+const mix=(As,Bs,p)=>match(As,Bs).map((b,i)=>sl(As[i],b,p));
+const kf=(t,K)=>{if(t<=K[0][0])return K[0][1];for(let i=0;i<K.length-1;i++){const[a,va]=K[i],[b,vb]=K[i+1];if(t<=b){const u=sm(cl((t-a)/(b-a)));return Array.isArray(va)?LP(va,vb,u):va+(vb-va)*u}}return K[K.length-1][1]};
+const mxv=v=>[-v[0],v[1],v[2]];
+function mir(F,k){F.at.forEach(a=>{a.p=a.p.slice();a.p[k]=-a.p[k]});F.orb.forEach(o=>{o.d=o.d.slice();o.d[k]=-o.d[k]});return F}
+/* cyclopentene in the xz plane: C1 (-x) = C2 (+x), ring toward -z, π along y */
+const PENT=[[-.75,0,0],[.75,0,0],[1.21,0,-1.43],[0,0,-2.31],[-1.21,0,-1.43]];
+function ring5(F,o=[0,0,0]){const C=PENT.map(p=>F.a('C',A(p,o)));[[1,2],[2,3],[3,4],[4,0]].forEach(([i,j])=>F.b(C[i],C[j]));
+  [2,3,4].forEach(i=>tet2(uv(F,C[i],C[(i+4)%5]),uv(F,C[i],C[(i+1)%5])).forEach(d=>F.h(C[i],d)));return C}
+function ringDirs(F,C){const u12=uv(F,C[0],C[1]),u15=uv(F,C[0],C[4]),u21=M(u12,-1),u23=uv(F,C[1],C[2]);
+  return{h1:flat(u12,u15),h2:flat(u21,u23),s1:slots(u12,u15,Y),s2:slots(u21,u23,Y)}}/* s = [top slot, bottom slot] */
+/* proton transfer: the H on atom x (pointing along d) moves to a base that comes in along d.
+   p=0 H on x, p=1 H on base. Use 1-p for a protonation (H starts on the acid). */
+function ptx(F,x,d,p,app,lv,el='N',nh=2,lx=1.09,lb=1.01){
+  if(app<=0||lv>=1){if(p<.5)return{b:-1,h:F.h(x,d,lx)};return{b:-1,h:-1}}
+  const xp=F.P(x),Dd=lx+lb+.55+3.1*(1-app)-.3*p+3*lv;const b=F.a(el,A(xp,M(d,Dd)));
+  const h=F.a('H',LP(A(xp,M(d,lx)),A(F.P(b),M(d,-lb)),p));F.b(x,h,1-p);F.b(b,h,p);
+  umb(d,.33,Math.abs(d[2])>.9?XA:ZA).slice(0,nh).forEach(k=>F.h(b,k,lb));return{b,h}}
+function tbu(F,o,d){const c=F.a('C',A(F.P(o),M(d,1.47)));F.b(o,c);umb(d,T3).forEach(x=>alkyl(F,c,x,1));return c}
+function slab(F,cx,cz,y,el){for(let i=-3;i<=3;i++)for(let k=-2;k<=2;k++){const j=F.a(el,[cx+i*1.3+(k&1)*.65,y,cz+k*1.13]);F.at[j].q=1}}
+const RINGV={ctr:[0,.6,-1],r:16,view:[.55,.6,1],views:[['Edge of ring',[0,.12,1]],['Down the C–C',[1,.15,.05]],['Top',[0,1,.06]]]};
+
+/* Br2 / Br2+H2O on cyclopentene */
+function bromo(t,face,wat){const F=new Fr();const C=ring5(F),c1=C[0],c2=C[1];
+  const a=sg(t,0,.15),b=sg(t,.15,.4),m=sg(t,.4,.55),q=sg(t,.55,.8),dp=wat?sg(t,.82,.94):0;
+  F.b(c1,c2,2-b);const R=ringDirs(F,C);
+  F.h(c1,q>0?sl(sl(R.h1,R.s1[1],.3),R.s1[0],q):sl(R.h1,R.s1[1],.3*b));F.h(c2,sl(R.h2,R.s2[1],.3*b+.7*q));
+  const P1=F.P(c1),P2=F.P(c2),bI=[0,1.85,0],pre=[0,3.9-1.2*a-.85*b,0];
+  const ba=F.a('Br',LP(pre,A(P2,M(R.s2[0],1.94)),q));F.b(c2,ba,b);F.b(c1,ba,b*(1-q));
+  const back=N(S(P1,bI)),top=[0,pre[1]+2.28+1.2*b,0];let nu,lvB;
+  if(!wat){const st=A(P1,M(back,3.6)),sn=Math.sin(Math.PI*m);
+    nu=F.a('Br',m<1?A(LP(top,st,m),[-1.5*sn,0,2.2*sn]):A(P1,M(back,3.6-1.66*q)));F.b(ba,nu,1-b);F.b(c1,nu,q);lvB=nu;
+    if(b>.5&&q<.5)F.c(nu,'−');
+  }else{lvB=F.a('Br',A(top,M(N([.4,1,.5]),5*m)));F.b(ba,lvB,1-b);if(b>.5)F.c(lvB,'−');
+    nu=F.a('O',A(P1,M(back,5.4-2.5*sg(t,.38,.55)-1.47*q)));F.b(c1,nu,q);const ud=umb(back,.33,ZA);F.h(nu,ud[1],.96);
+    const r=ptx(F,nu,ud[0],dp,sg(t,.74,.82),sg(t,.94,1),'O',2,.96,.98);
+    if(q>.5&&dp<.5)F.c(nu,'+');if(dp>.5)F.c(r.b,'+');const v3=win(t,.78,.83,.89,.94);F.arrow(r.b,r.h,v3);F.arrow([nu,r.h],nu,v3)}
+  if(b<.35){F.c(ba,'δ+');F.c(lvB,'δ−')}if(b>.5&&q<.5)F.c(ba,'+');
+  const v1=win(t,.1,.17,.33,.4);F.arrow([c1,c2],ba,v1);F.arrow([ba,lvB],lvB,v1);
+  const v2=win(t,.5,.57,.72,.8);F.arrow(nu,c1,v2);F.arrow([c1,ba],ba,v2);
+  const vp=1-sg(t,.2,.38);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);
+  F.m=[['C1–C2 bond',[c1,c2]],[wat?'C1–O distance':'C1–Br (incoming)',[c1,nu]],[wat?'Br–C–C–O dihedral':'Br–C–C–Br dihedral',[ba,c2,c1,nu]]];
+  return face?mir(F,0):F}
+
+/* surface hydrogenation */
+function hydro(t,mode){const F=new Fr();const ys=-2.1;
+  if(mode==='ring'){slab(F,0,-1.1,ys,'Pt');
+    const lift=3.2*(1-sg(t,.18,.4))+3*sg(t,.84,1);const C=ring5(F,[0,lift,0]),c1=C[0],c2=C[1];
+    const p1=sg(t,.44,.6),p2=sg(t,.64,.8);F.b(c1,c2,2-.5*p1-.5*p2);const R=ringDirs(F,C);
+    const m1=alkyl(F,c1,sl(R.h1,R.s1[0],p1),1,ZA),m2=alkyl(F,c2,sl(R.h2,R.s2[0],p2),1,ZA);
+    const site=(i,s)=>A(A(PENT[i],M(s,1.09)),[0,-.4,0]);
+    const s1=site(0,R.s1[1]),s2=site(1,R.s2[1]);
+    const ha=F.a('H',LP(kf(t,[[0,[-.37,1.3,2.4]],[.1,[-.37,-1.3,1.3]],[.2,s1]]),A(F.P(c1),M(R.s1[1],1.09)),p1));
+    const hb=F.a('H',LP(kf(t,[[0,[.37,1.3,2.4]],[.1,[.37,-1.3,1.3]],[.2,s2]]),A(F.P(c2),M(R.s2[1],1.09)),p2));
+    F.b(ha,hb,1-sg(t,.1,.18));F.b(c1,ha,p1);F.b(c2,hb,p2);
+    F.arrow(ha,c1,win(t,.42,.47,.55,.6));F.arrow(hb,c2,win(t,.62,.67,.75,.8));
+    const vp=1-sg(t,.5,.75);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);
+    F.m=[['CH₃–C1–C2–CH₃ dihedral',[m1,c1,c2,m2]],['C1–C2 bond',[c1,c2]]];return F}
+  const full=mode==='full';slab(F,0,0,ys,full?'Pt':'Pd');
+  const TT=full?{land:[0,.15],p:[[.18,.3],[.32,.44],[.52,.64],[.68,.8]],lift:[.85,1]}:{land:[.18,.4],p:[[.44,.6],[.64,.8]],lift:[.84,1]};
+  const pp=TT.p.map(([a,b])=>sg(t,a,b)),[pa,pb]=pp,pc=pp[2]||0,pd=pp[3]||0;
+  const lift=3.2*(1-sg(t,...TT.land))+3*sg(t,...TT.lift),Lc=1.2+.07*(pa+pb)+.1*(pc+pd);
+  const c1=F.a('C',[-Lc/2,lift,0]),c2=F.a('C',[Lc/2,lift,0]);F.b(c1,c2,3-.5*(pa+pb+pc+pd));
+  const U=umb([-1,0,0],T3,ZA);
+  const m1=alkyl(F,c1,sl(sl([-1,0,0],[-.5,.866,0],pa),U[0],pc),1,ZA),m2=alkyl(F,c2,mxv(sl(sl([-1,0,0],[-.5,.866,0],pb),U[0],pd)),1,ZA);
+  const dA=sl([-.5,-.866,0],U[1],pc),dB=mxv(sl([-.5,-.866,0],U[1],pd));
+  const sites=[[-1.17,-1.3,0],[1.17,-1.3,0],[-1.03,-1.3,.9],[1.03,-1.3,.9]];
+  const s0=full?sites[0]:kf(t,[[0,[-.37,1.3,2.6]],[.1,[-.37,-1.3,1.5]],[.2,sites[0]]]),s1=full?sites[1]:kf(t,[[0,[.37,1.3,2.6]],[.1,[.37,-1.3,1.5]],[.2,sites[1]]]);
+  const ha=F.a('H',LP(s0,A(F.P(c1),M(dA,1.09)),pa)),hb=F.a('H',LP(s1,A(F.P(c2),M(dB,1.09)),pb));F.b(c1,ha,pa);F.b(c2,hb,pb);
+  if(!full)F.b(ha,hb,1-sg(t,.1,.18));
+  F.arrow(ha,c1,win(t,TT.p[0][0]-.03,TT.p[0][0]+.02,TT.p[0][1]-.04,TT.p[0][1]));F.arrow(hb,c2,win(t,TT.p[1][0]-.03,TT.p[1][0]+.02,TT.p[1][1]-.04,TT.p[1][1]));
+  if(full){const hc=F.a('H',LP(sites[2],A(F.P(c1),M(U[2],1.09)),pc)),hd=F.a('H',LP(sites[3],A(F.P(c2),M(mxv(U[2]),1.09)),pd));F.b(c1,hc,pc);F.b(c2,hd,pd);
+    F.arrow(hc,c1,win(t,.5,.54,.6,.64));F.arrow(hd,c2,win(t,.66,.7,.76,.8))}
+  const vp=1-sg(t,TT.p[0][0],TT.p[1][1]);F.o(c1,Y,.75,vp,'p',1);F.o(c2,Y,.75,vp,'p',1);
+  F.m=[['CH₃–C–C–CH₃ dihedral',[m1,c1,c2,m2]],['C–C bond',[c1,c2]]];return F}
+
+/* tertiary alcohol: E1 (hbr=false) or SN1 with HBr (hbr=true) */
+function tert(t,hbr){const F=new Fr();const pr=sg(t,.06,.2),q=sg(t,.25,.45);
+  const dpE=hbr?0:sg(t,.6,.84),m=hbr?sg(t,.45,.58):0,q2=hbr?sg(t,.58,.82):0,s=-T3+T3*q+T3*q2;
+  const c=F.a('C',[0,0,0]);alkyl(F,c,dir(s,90),1);alkyl(F,c,dir(s,210),1);
+  const d3=dir(s,330),c3=F.a('C',M(d3,1.54-.2*dpE));F.b(c,c3,1+dpE);
+  const U=umb(d3,T3,XA),k=D(U[1],XA)<D(U[2],XA)?1:2,hrem=U[k],hst=U[3-k],tg=pair([U[0],hst],sp2pair(M(d3,-1),XA));
+  alkyl(F,c3,sl(U[0],tg[0],dpE),2,XA,d3);F.h(c3,sl(hst,tg[1],dpE));
+  let re={b:-1,h:-1};if(hbr)F.h(c3,hrem);else re=ptx(F,c3,hrem,dpE,sg(t,.5,.6),sg(t,.86,.96),'O',2,1.09,.98);
+  const sd=sg(t,.32,.5),o=F.a('O',[1.43+3.2*q,1.6*sd,1.4*sd]);F.b(c,o,1-q);const ud=umb(XA,.33,ZA);F.h(o,ud[0],.96);
+  let don,hp;
+  if(!hbr){const r=ptx(F,o,ud[1],1-pr,sg(t,0,.06),sg(t,.2,.3),'O',2,.96,.98);don=r.b;hp=r.h;if(pr<.5)F.c(don,'+')}
+  else{const Dd=.96+1.41+.55+3.1*(1-sg(t,0,.06))-.3*pr,b1=A([1.43,0,0],M(ud[1],Dd)),sn=Math.sin(Math.PI*m);
+    const bp=q2>0?[-(1.94+2.46*(1-q2)),0,0]:A(LP(b1,[-4.4,0,0],m),M([0,.5,-.866],3.2*sn));
+    don=F.a('Br',bp);F.b(c,don,q2);hp=F.a('H',LP(A(bp,M(ud[1],-1.41)),A(F.P(o),M(ud[1],.96)),pr));F.b(don,hp,1-pr);
+    if(pr<.3){F.c(don,'δ−');F.c(hp,'δ+')}if(pr>.5&&q2<.5)F.c(don,'−');F.arrow(don,c,win(t,.54,.6,.74,.82))}
+  F.b(o,hp,pr);
+  if(pr>.5&&q<.5)F.c(o,'+');if(q>.5&&(hbr?q2<.5:dpE<.5))F.c(c,'+');if(dpE>.5)F.c(re.b,'+');
+  const v0=win(t,.03,.08,.15,.2);F.arrow(o,hp,v0);F.arrow([hp,don],don,v0);F.arrow([c,o],o,win(t,.22,.27,.38,.45));
+  if(!hbr){const v=win(t,.56,.62,.78,.84);F.arrow(re.b,re.h,v);F.arrow([c3,re.h],[c,c3],v);F.o(c3,XA,.7,win(t,.65,.8,.9,1),'p',1)}
+  F.o(c,XA,.9,win(t,.35,.45,hbr?.6:.65,hbr?.74:.8),hbr?'empty':'empty');
+  F.m=hbr?[['C–O distance',[c,o]],['C–Br distance',[c,don]]]:[['C–O distance',[c,o]],['C2–C3 bond',[c,c3]]];return F}
+
+const RX2=[
+{id:'br2',name:'Adding Br₂ to an alkene',short:'Br₂ + alkene',eq:'cyclopentene + Br<sub>2</sub> → <i>trans</i>-1,2-dibromocyclopentane (racemic)',
+ tag:['anti addition','Backside attack on bromonium ion'],makes:['1,2-Disubstituted','Alkyl halide'],
+ keys:['br2','bromine','bromonium','dibromide','dibromo','cl2','halogenation','anti addition','cyclopentene'],
+ ...RINGV,ctr:[0,1.1,-.8],r:17,faces:['Attack C1','Attack C2'],faceL:'Br⁻ attacks',
+ steps:[[0,.15,'Br₂ meets the π bond','The electron-rich π bond (blue lobes) above and below the ring pushes on Br₂ and polarizes it, so the near Br becomes δ+.'],
+  [.15,.4,'Bromonium ion forms','The π electrons attack the near Br as the Br–Br bond breaks. That Br bridges both carbons, making a three-membered bromonium ion on the top face. There is no free carbocation, so no rearrangements.'],
+  [.4,.55,'Bromide goes around','The bridging Br blocks the top face, so Br⁻ has to come in from the bottom.'],
+  [.55,.8,'Backside attack opens the ring','Br⁻ attacks one carbon from behind, just like SN2, and the C–Br⁺ bond on top breaks. Watch that carbon’s H flip up: it inverts.'],
+  [.8,1,'trans-1,2-Dibromocyclopentane','One Br on top and one on the bottom: anti addition. Switch which carbon gets attacked to see the other enantiomer. Both form equally, so the product is racemic.']],
+ E:[[0,.4,'Reactants'],[.27,1,'TS1 ‡'],[.47,.55,'Bromonium'],[.68,.78,'TS2 ‡'],[1,.05,'Product']],
+ build:(t,f)=>bromo(t,f,false)},
+
+{id:'halohydrin',name:'Br₂ in water: halohydrin',short:'Br₂ + H₂O',eq:'cyclopentene + Br<sub>2</sub>, H<sub>2</sub>O → <i>trans</i>-2-bromocyclopentanol (racemic)',
+ tag:['anti addition','Backside attack on bromonium ion'],makes:['1,2-Disubstituted','Alcohol'],
+ keys:['halohydrin','bromohydrin','chlorohydrin','br2 h2o','br2, h2o','br2/h2o','nbs','water'],
+ ...RINGV,ctr:[0,.9,-.8],r:17,faces:['Attack C1','Attack C2'],faceL:'Water attacks',
+ steps:[[0,.15,'Br₂ meets the π bond','Same start as plain Br₂: the π bond polarizes Br₂.'],
+  [.15,.4,'Bromonium ion forms','The π electrons attack Br and Br⁻ leaves, giving a bromonium ion on the top face.'],
+  [.4,.55,'Water outnumbers bromide','The solvent is water, so a water molecule, not Br⁻, is almost always the one that attacks. It comes from the bottom face.'],
+  [.55,.8,'Water opens the ring from the back','Water attacks one carbon from behind and the C–Br⁺ bond breaks. With an unsymmetrical alkene, water goes to the more substituted carbon, which holds more of the + charge.'],
+  [.8,.94,'Lose a proton','A second water takes the extra H⁺ off the oxonium ion.'],
+  [.94,1,'trans-2-Bromocyclopentanol','Br on top, OH on the bottom: anti addition. Attack at the other carbon gives the enantiomer, so the product is racemic.']],
+ E:[[0,.4,'Reactants'],[.27,1,'TS1 ‡'],[.47,.55,'Bromonium'],[.68,.75,'TS2 ‡'],[.82,.35,'Oxonium'],[.88,.45,'TS3 ‡'],[1,.05,'Products']],
+ build:(t,f)=>bromo(t,f,true)},
+
+{id:'mcpba',name:'Epoxidation with mCPBA',short:'mCPBA epoxide',eq:'cyclopentene + RCO<sub>3</sub>H (mCPBA) → cyclopentene oxide + RCO<sub>2</sub>H',
+ tag:['syn: epoxide','One concerted O transfer to one face'],makes:['1,2-Disubstituted'],
+ keys:['mcpba','peroxyacid','peracid','rco3h','epoxide','epoxidation','oxirane','peroxy'],
+ ...RINGV,ctr:[0,1,-.4],r:17,
+ steps:[[0,.2,'Peroxyacid lines up over the π bond','mCPBA is a peroxyacid, RCO₃H. A CH₃ stands in for its chlorophenyl ring, which doesn’t take part. The outer O is electrophilic because the weak O–O bond is right next to it.'],
+  [.2,.65,'One concerted “butterfly” step','Four things happen at once: the π bond attacks the outer O, the O–O bond breaks, the C=O becomes C–OH, and the old O–H electrons form the second C–O bond. Both C–O bonds form on the same face.'],
+  [.65,1,'Epoxide + carboxylic acid','Cyclopentene oxide forms with the O on one face, and the peroxyacid becomes a carboxylic acid. The alkene’s geometry is kept: cis groups stay cis.']],
+ E:[[0,.4,'Reactants'],[.42,1,'TS ‡'],[1,.1,'Products']],
+ build(t){const F=new Fr();const C=ring5(F),c1=C[0],c2=C[1];const a=sg(t,0,.2),p=sg(t,.2,.65),lv=sg(t,.7,1);
+  F.b(c1,c2,2-p);const R=ringDirs(F,C);F.h(c1,sl(R.h1,R.s1[1],.6*p));F.h(c2,sl(R.h2,R.s2[1],.6*p));
+  const y0=4.6-2.6*a+2.6*lv,z0=2.2*lv,Lq=(u,v)=>[0,y0+v,z0+u];
+  const oa=F.a('O',[0,t<.2?y0:2-.78*p,0]),ob=F.a('O',Lq(.75,1.27)),cc=F.a('C',Lq(2.1,1)),od=F.a('O',Lq(2.45,-.2));
+  alkyl(F,cc,N([0,.7,1.35]),1,XA);
+  F.b(oa,ob,1-p);F.b(ob,cc,1+p);F.b(cc,od,2-p);F.b(c1,oa,p);F.b(c2,oa,p);
+  const hs=A(F.P(oa),M(N(S(F.P(od),F.P(oa))),.97)),he=A(F.P(od),M(N([0,.2,-2.45]),.97));
+  const h=F.a('H',LP(hs,he,p));F.b(oa,h,1-p);F.b(od,h,p);
+  const v=win(t,.14,.24,.55,.65);F.arrow([c1,c2],oa,v);F.arrow([oa,ob],[ob,cc],v);F.arrow([cc,od],h,v);F.arrow([oa,h],c2,v);
+  const vp=1-sg(t,.25,.5);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);
+  F.m=[['C1–O (forming)',[c1,oa]],['O–O bond',[oa,ob]]];return F}},
+
+{id:'anti-diol',name:'Anti dihydroxylation (epoxide opening)',short:'Anti diol',eq:'cyclopentene oxide + H<sub>3</sub>O<sup>+</sup> → <i>trans</i>-1,2-cyclopentanediol (racemic)',
+ tag:['anti addition','Backside attack on epoxide ring'],makes:['1,2-Disubstituted','Alcohol'],
+ keys:['anti dihydroxylation','epoxide opening','ring opening','trans diol','trans-diol','rco3h h3o','diol','glycol','h3o+'],
+ ...RINGV,faces:['Attack C1','Attack C2'],faceL:'Water attacks',
+ steps:[[0,.12,'Start from the epoxide','Step 1 (RCO₃H) already happened: this is the epoxide from the mCPBA model, with its O on the top face.'],
+  [.12,.32,'Acid protonates the ring O','H₃O⁺ gives H⁺ to the epoxide O. Now that O is a good leaving group and the strained ring is ready to open.'],
+  [.32,.72,'Water attacks from the back','The O blocks the top face, so water attacks one carbon from the bottom, SN2-style, and the C–O bond on top breaks. That carbon inverts.'],
+  [.72,.92,'Lose a proton','A second water takes the extra H⁺ off the new OH₂⁺.'],
+  [.92,1,'trans-1,2-Cyclopentanediol','One OH up and one OH down: anti addition. Attack at the other carbon gives the enantiomer, so the product is racemic. Compare with OsO₄, which gives the cis diol.']],
+ E:[[0,.35,'Epoxide'],[.22,.6,'TS ‡'],[.32,.45,'Protonated'],[.58,.85,'TS ‡'],[.72,.3,'Oxonium'],[.82,.4,'TS ‡'],[1,.05,'Product']],
+ build(t,face){const F=new Fr();const C=ring5(F),c1=C[0],c2=C[1];F.b(c1,c2);const R=ringDirs(F,C);
+  const pr=sg(t,.14,.3),q=sg(t,.45,.7),dp=sg(t,.76,.9);
+  F.h(c1,sl(sl(R.h1,R.s1[1],.6),R.s1[0],q));F.h(c2,sl(R.h2,R.s2[1],.6+.4*q));
+  const P1=F.P(c1),P2=F.P(c2),eI=[0,1.22,0];
+  const oe=F.a('O',LP(eI,A(P2,M(R.s2[0],1.43)),q));F.b(c2,oe);F.b(c1,oe,1-q);
+  const r1=ptx(F,oe,sl(Y,umb(R.s2[0],.33,ZA)[0],q),1-pr,sg(t,0,.14),sg(t,.3,.45),'O',2,.96,.98);
+  const back=N(S(P1,eI));const ow=F.a('O',A(P1,M(back,5.4-2.5*sg(t,.3,.45)-1.47*q)));F.b(c1,ow,q);
+  const ud=umb(back,.33,ZA);F.h(ow,ud[1],.96);const r2=ptx(F,ow,ud[0],dp,sg(t,.68,.76),sg(t,.9,1),'O',2,.96,.98);
+  if(pr<.5)F.c(r1.b,'+');else if(q<.5)F.c(oe,'+');if(q>.5&&dp<.5)F.c(ow,'+');if(dp>.5)F.c(r2.b,'+');
+  const v1=win(t,.1,.16,.25,.3);F.arrow(oe,r1.h,v1);F.arrow([r1.h,r1.b],r1.b,v1);
+  const v2=win(t,.4,.47,.62,.7);F.arrow(ow,c1,v2);F.arrow([c1,oe],oe,v2);
+  const v3=win(t,.72,.78,.85,.9);F.arrow(r2.b,r2.h,v3);F.arrow([ow,r2.h],ow,v3);
+  F.m=[['C1–O (new)',[c1,ow]],['C1–O (ring)',[c1,oe]],['O–C–C–O dihedral',[ow,c1,c2,oe]]];return face?mir(F,0):F}},
+
+{id:'syn-diol',name:'Syn dihydroxylation with OsO₄',short:'OsO₄ syn diol',eq:'cyclopentene + cat. OsO<sub>4</sub>, NMO → <i>cis</i>-1,2-cyclopentanediol (meso)',
+ tag:['syn addition','Concerted addition of both O atoms'],makes:['1,2-Disubstituted','Alcohol'],
+ keys:['oso4','osmium','nmo','syn dihydroxylation','cis diol','cis-diol','kmno4','osmate','dihydroxylation'],
+ ...RINGV,ctr:[0,1,-.6],r:17,
+ steps:[[0,.2,'OsO₄ comes in over one face','Two of its O atoms point down at the two alkene carbons.'],
+  [.2,.55,'Both C–O bonds form at once','A concerted [3+2] cycloaddition: two O atoms add to the two carbons in one step, from the same face. That locks in syn.'],
+  [.55,.62,'Osmate ester','A five-membered ring, C–O–Os–O–C, with both O atoms on the top face.'],
+  [.62,.88,'Hydrolysis frees the diol','Water breaks the O–Os bonds and each O picks up an H. NMO re-oxidizes the osmium back to OsO₄, so only a catalytic amount is needed.'],
+  [.88,1,'cis-1,2-Cyclopentanediol','Both OH groups are on the same face: syn addition. This product is meso, not racemic.']],
+ E:[[0,.4,'Reactants'],[.38,.9,'TS ‡'],[.58,.2,'Osmate ester'],[.75,.45,'TS ‡'],[1,.05,'Product']],
+ build(t){const F=new Fr();const C=ring5(F),c1=C[0],c2=C[1];const a=sg(t,0,.2),p=sg(t,.2,.55),h=sg(t,.62,.86);
+  F.b(c1,c2,2-p);const R=ringDirs(F,C);F.h(c1,sl(R.h1,R.s1[1],p));F.h(c2,sl(R.h2,R.s2[1],p));
+  const P1=F.P(c1),P2=F.P(c2),oaF=A(P1,M(R.s1[0],1.43)),obF=A(P2,M(R.s2[0],1.43));
+  const mid=LP(oaF,obF,.5),hh=Math.sqrt(Math.max(.1,1.9**2-(L(S(obF,oaF))/2)**2)),osF=A(mid,M(Y,hh));
+  const osS=[0,3.1+1.4*(1-a),0],T4=[N([-.816,-.577,0]),N([.816,-.577,0]),N([0,.577,.816]),N([0,.577,-.816])];
+  const osP=A(LP(osS,osF,p),M(N([0,1,.6]),5*h));const os=F.a('Os',osP);
+  const oa=F.a('O',LP(A(osS,M(T4[0],1.71)),oaF,p)),ob=F.a('O',LP(A(osS,M(T4[1],1.71)),obF,p));
+  const oc=F.a('O',A(osP,M(T4[2],1.71))),od=F.a('O',A(osP,M(T4[3],1.71)));
+  const hb=1-sg(t,.62,.68);F.b(os,oa,(2-p)*hb);F.b(os,ob,(2-p)*hb);F.b(os,oc,2);F.b(os,od,2);F.b(c1,oa,p);F.b(c2,ob,p);
+  if(h>.02){[[oa,R.s1[0]],[ob,R.s2[0]]].forEach(([o,s])=>{const k=F.a('H',A(F.P(o),M(umb(s,.33,ZA)[0],.96+3*(1-h))));F.b(o,k,h)})}
+  const v=win(t,.14,.22,.47,.55);F.arrow([c1,c2],ob,v);F.arrow([os,ob],os,v);F.arrow(oa,c1,v);
+  const vp=1-sg(t,.25,.45);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);
+  F.m=[['O–C1–C2–O dihedral',[oa,c1,c2,ob]],['C1–O distance',[c1,oa]]];return F}},
+
+{id:'h2-alkene',name:'Hydrogenation of an alkene (H₂, Pt)',short:'H₂, Pt alkene',eq:'1,2-dimethylcyclopentene + H<sub>2</sub>, Pt → <i>cis</i>-1,2-dimethylcyclopentane',
+ tag:['syn addition','Catalyst delivers both H atoms to the same face'],makes:['Alkane'],
+ keys:['h2','hydrogenation','pt','pd/c','pd','ni','platinum','palladium','catalytic','dimethylcyclopentene','reduce alkene'],
+ ctr:[0,.2,-.8],r:18,view:[.6,.35,1],views:[['Side',[0,.12,1]],['Along the C=C',[1,.15,.05]],['From below the metal',[0,-1,.1]]],
+ steps:[[0,.2,'H₂ splits on the metal','H₂ sticks to the Pt surface and the H–H bond breaks. Each H atom is now held by the metal.'],
+  [.2,.42,'The alkene lies flat on the metal','The C=C binds through its π bond, so only its bottom face touches the H atoms.'],
+  [.42,.62,'First H moves over','One H atom moves from the metal to C1.'],
+  [.62,.82,'Second H, same face','The second H also comes up from below. Both H atoms add to the same face: syn addition.'],
+  [.82,1,'cis-1,2-Dimethylcyclopentane','Both CH₃ groups got pushed up together, so they are cis. This product is meso.']],
+ E:[[0,.6,'Reactants'],[.3,.35,'On the metal'],[.52,.7,'TS ‡'],[.62,.45,'Half-hydrogenated'],[.72,.62,'TS ‡'],[1,.05,'Product']],
+ build:t=>hydro(t,'ring')},
+
+{id:'hydroboration',name:'Hydroboration–oxidation of an alkene',short:'BH₃ then H₂O₂',eq:'1-methylcyclopentene + 1) BH<sub>3</sub>·THF 2) H<sub>2</sub>O<sub>2</sub>, NaOH → <i>trans</i>-2-methylcyclopentanol (racemic)',
+ tag:['syn, anti-Markovnikov','Concerted addition of H and BR₂'],makes:['Alcohol'],
+ keys:['bh3','borane','hydroboration','thf','h2o2','naoh','anti-markovnikov alcohol','methylcyclopentene'],
+ ...RINGV,ctr:[.3,1,-.6],r:18,faces:['Top face','Bottom face'],faceL:'BH₃ adds to',
+ steps:[[0,.15,'BH₃ approaches','Boron has an empty p orbital (grey), so BH₃ is looking for the π electrons.'],
+  [.15,.45,'Four-center transition state','In one step the π bond bonds to B and a B–H hydrogen moves to the other carbon. B goes to the less crowded carbon (C2), H to the more substituted carbon (C1): anti-Markovnikov. Both add to the same face: syn.'],
+  [.45,.62,'Peroxide attacks boron','HOO⁻ (from H₂O₂ and NaOH) adds to the empty orbital on B.'],
+  [.62,.82,'Carbon moves from B to O','The C–B bond shifts onto the neighbouring O as OH⁻ leaves. The carbon keeps its configuration, so OH lands exactly where B was.'],
+  [.82,1,'trans-2-Methylcyclopentanol','Hydrolysis removes boron. H and OH were added syn, so CH₃ and OH end up trans. Adding to the other face gives the enantiomer: racemic.']],
+ E:[[0,.3,'Reactants'],[.3,.8,'TS ‡'],[.48,.2,'Alkylborane'],[.72,.55,'TS ‡'],[1,0,'Product']],
+ build(t,face){const F=new Fr();const C=ring5(F),c1=C[0],c2=C[1];
+  const a=sg(t,0,.15),p=sg(t,.15,.45),a2=sg(t,.47,.6),m=sg(t,.62,.8),hy=sg(t,.84,.96);
+  F.b(c1,c2,2-p);const R=ringDirs(F,C);const me=alkyl(F,c1,sl(R.h1,R.s1[1],p),1,ZA);F.h(c2,sl(R.h2,R.s2[1],p));
+  const P1=F.P(c1),P2=F.P(c2),su=R.s2[0],Bp=A(P2,M(su,1.57)),B0=[1.3,4.6-1.5*a,.3];
+  const O1f=A(P2,M(su,1.43)),Bf=A(O1f,M(su,1.36));const bpos=A(LP(LP(B0,Bp,p),Bf,m),M(su,3.5*hy));
+  const b=F.a('B',bpos);F.b(c2,b,p*(1-m));
+  const dH0=N([-1,-.5,0]),nB=N(X(dH0,ZA)),nD=D(nB,Y)<0?nB:M(nB,-1);
+  const hb=F.a('H',LP(A(LP(B0,Bp,0),M(dH0,1.19)),A(P1,M(R.s1[0],1.09)),p));F.b(b,hb,1-p);F.b(c1,hb,p);
+  const wdir=N(A(M(su,.33),M(N(X(su,ZA)),.94)));let o1=-1;
+  let bd=mix(sp2pair(dH0,nB),sp2pair(M(su,-1),nB),p);
+  if(t>.44){const O1pre=A(Bp,M(wdir,1.5+3.5*(1-a2)));o1=F.a('O',LP(O1pre,O1f,m));F.b(b,o1,a2*(1-hy));F.b(c2,o1,m);
+    const o2=F.a('O',A(F.P(o1),M(wdir,1.47+3*m)));F.b(o1,o2,1-m);F.h(o2,umb(wdir,.33,XA)[0],.96);
+    bd=mix(bd,tet2(M(su,-1),N(S(F.P(o1),bpos))),a2*(1-m));
+    if(hy>.02){const k=F.a('H',A(F.P(o1),M(umb(su,.33,ZA)[0],.96+3*(1-hy))));F.b(o1,k,hy)}
+    if(a2<.5)F.c(o1,'−');else if(m<.5)F.c(b,'−');if(m>.5)F.c(o2,'−');
+    F.arrow(o1,b,win(t,.47,.52,.56,.6));const v3=win(t,.62,.67,.74,.8);F.arrow([c2,b],o1,v3);F.arrow([o1,o2],o2,v3)}
+  bd.forEach(d=>F.h(b,d,1.19));
+  const v1=win(t,.1,.18,.38,.45);F.arrow([c1,c2],b,v1);F.arrow([b,hb],c1,v1);
+  F.o(b,nD,.8,1-sg(t,.2,.4),'empty');const vp=1-sg(t,.2,.4);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);
+  F.m=o1>=0?[['CH₃–C1–C2–O dihedral',[me,c1,c2,o1]]]:[['C2–B distance',[c2,b]]];return face?mir(F,1):F}},
+
+{id:'acid-hydration',name:'Acid-catalyzed hydration',short:'H₃O⁺ hydration',eq:'2-methyl-1-butene + H<sub>3</sub>O<sup>+</sup> → 2-methyl-2-butanol',
+ tag:['Markovnikov','More stable carbocation'],makes:['Alcohol'],
+ keys:['h3o+','h2so4','hydration','acid-catalyzed','acid catalyzed','h2o, h2so4','methyl-1-butene','markovnikov alcohol'],
+ ctr:[.3,.9,0],r:16,view:[.35,.35,1],views:[['Side',[0,.15,1]],['Down the C=C',[1,.15,.05]]],
+ steps:[[0,.15,'π electrons meet H₃O⁺','The C=C π bond is electron-rich and H₃O⁺ is a strong acid.'],
+  [.15,.45,'Protonation (slow step)','The π bond takes H⁺ and puts it on C1, the CH₂ end. That leaves a tertiary carbocation on C2, the most stable choice. That is Markovnikov’s rule.'],
+  [.45,.55,'Carbocation','C2 is flat with an empty p orbital. Because a carbocation forms, rearrangements are possible with other alkenes.'],
+  [.55,.78,'Water attacks','Water uses a lone pair to bond to C2.'],
+  [.78,.94,'Lose a proton','Another water takes the extra H⁺, which regenerates H₃O⁺. The acid is a catalyst.'],
+  [.94,1,'2-Methyl-2-butanol','OH ended up on the more substituted carbon: Markovnikov.']],
+ E:[[0,.35,'Reactants'],[.3,1,'TS1 ‡'],[.5,.6,'Carbocation'],[.66,.7,'TS2 ‡'],[.8,.3,'Oxonium'],[.87,.4,'TS3 ‡'],[1,.1,'Product']],
+ build(t){const F=new Fr();const a=sg(t,0,.15),p1=sg(t,.15,.42),m=sg(t,.45,.55),p2=sg(t,.55,.75),dp=sg(t,.8,.93);
+  const Lc=1.34+.14*p1+.06*p2;const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,2-p1);
+  const hb1=N([-T3,S3,0]),hb2=N([T3,S3,0]);
+  const s1=[[-.5,0,.866],[-.5,0,-.866]],t1=pair(s1,tet2([1,0,0],hb1));F.h(c1,sl(s1[0],t1[0],p1));F.h(c1,sl(s1[1],t1[1],p1));
+  const s2=[[.5,0,.866],[.5,0,-.866]],t2=pair(s2,tet2([-1,0,0],hb2));alkyl(F,c2,sl(s2[0],t2[0],p2),1,Y);alkyl(F,c2,sl(s2[1],t2[1],p2),2,Y,[.5,0,-.866]);
+  const r=ptx(F,c1,hb1,1-p1,a,sg(t,.42,.55),'O',2,1.09,.98);
+  const ow=F.a('O',A(F.P(c2),M(hb2,5.2-2.3*m-1.47*p2)));F.b(c2,ow,p2);const ud=umb(hb2,.33,ZA);F.h(ow,ud[1],.96);
+  const r2=ptx(F,ow,ud[0],dp,sg(t,.72,.8),sg(t,.93,1),'O',2,.96,.98);
+  if(p1<.5)F.c(r.b,'+');else if(p2<.5)F.c(c2,'+');if(p2>.5&&dp<.5)F.c(ow,'+');if(dp>.5)F.c(r2.b,'+');
+  const v1=win(t,.08,.15,.35,.42);F.arrow([c1,c2],r.h,v1);F.arrow([r.h,r.b],r.b,v1);F.arrow(ow,c2,win(t,.5,.57,.68,.75));
+  const v3=win(t,.76,.81,.88,.93);F.arrow(r2.b,r2.h,v3);F.arrow([ow,r2.h],ow,v3);
+  const vp=1-sg(t,.2,.4);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);F.o(c2,Y,.95,win(t,.38,.46,.6,.72),'empty');
+  F.m=[['C1–C2 bond',[c1,c2]],['C2–O distance',[c2,ow]]];return F}},
+
+{id:'hbr-roor',name:'HBr with peroxides (radical, anti-Markovnikov)',short:'HBr, ROOR',eq:'propene + HBr, ROOR → 1-bromopropane',
+ tag:['anti-Markovnikov','More stable radical'],makes:['Alkyl halide'],
+ keys:['roor','peroxide','peroxides','radical addition','anti-markovnikov','hbr/roor','hbr, roor','h2o2 hbr','hν hbr'],
+ ctr:[0,.9,0],r:16,view:[.35,.35,1],views:[['Side',[0,.15,1]],['Down the C=C',[1,.15,.05]]],
+ steps:[[0,.2,'Peroxide makes Br•','Heat or light splits ROOR into two RO• radicals, and RO• pulls H off HBr. That leaves a bromine radical, Br•, which is what adds to the alkene.'],
+  [.2,.48,'Br• adds to the end carbon','Br• adds to C1 so the unpaired electron lands on C2. A secondary radical is more stable than a primary one, just like carbocations. Purple single-barbed arrows each move one electron.'],
+  [.48,.8,'The radical takes H from HBr','The carbon radical pulls an H atom off another HBr. That makes the product and a new Br•, which keeps the chain going.'],
+  [.8,1,'1-Bromopropane','Br is on the less substituted carbon: anti-Markovnikov. Compare with plain HBr, where H⁺ adds first and Br ends up on C2.']],
+ E:[[0,.4,'Reactants'],[.32,.62,'TS1 ‡'],[.48,.35,'Radical'],[.64,.55,'TS2 ‡'],[1,.1,'Products']],
+ build(t){const F=new Fr();const a=sg(t,0,.2),p1=sg(t,.2,.45),a2=sg(t,.45,.55),p2=sg(t,.55,.8),lv=sg(t,.85,1);
+  const Lc=1.34+.16*p1;const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,2-p1);
+  const hb1=N([-T3,S3,0]),hb2=N([T3,S3,0]);
+  const s1=[[-.5,0,.866],[-.5,0,-.866]],t1=pair(s1,tet2([1,0,0],hb1));F.h(c1,sl(s1[0],t1[0],p1));F.h(c1,sl(s1[1],t1[1],p1));
+  const s2=[[.5,0,.866],[.5,0,-.866]],t2=pair(s2,tet2([-1,0,0],hb2));alkyl(F,c2,sl(s2[0],t2[0],p2),1,Y);F.h(c2,sl(s2[1],t2[1],p2));
+  const br=F.a('Br',A(F.P(c1),M(hb1,4.2-1.2*a-1.06*p1)));F.b(c1,br,p1);
+  const r=ptx(F,c2,hb2,1-p2,a2,lv,'Br',0,1.09,1.41);
+  if(p1<.5)F.c(br,'•');else if(p2<.5)F.c(c2,'•');if(p2>.5)F.c(r.b,'•');
+  const v1=win(t,.15,.22,.38,.45);F.arrow(br,c1,v1,1);F.arrow([c1,c2],c2,v1,1);
+  const v2=win(t,.52,.58,.72,.8);F.arrow(c2,r.h,v2,1);F.arrow([r.h,r.b],r.b,v2,1);
+  const vp=1-sg(t,.25,.42);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);F.o(c2,Y,.7,win(t,.4,.48,.62,.75),'lobe',1);
+  F.m=[['C1–Br distance',[c1,br]],['C2–H (new)',[c2,r.h]]];return F}},
+
+{id:'ozonolysis',name:'Ozonolysis of an alkene',short:'O₃ then DMS',eq:'propene + 1) O<sub>3</sub> 2) DMS → acetaldehyde + formaldehyde',
+ tag:['C=C cut into two C=O','Ozonide, then DMS reduction'],makes:['Ketone or aldehyde'],
+ keys:['o3','ozone','ozonolysis','dms','me2s','zn','ozonide','cleavage','4-methyl-1-pentene'],
+ ctr:[0,1,0],r:17,view:[.25,.35,1],views:[['Front',[0,.1,1]],['Top',[0,1,.06]]],
+ steps:[[0,.3,'Ozone adds across the C=C','O₃ adds to both carbons at once from one face (a 1,3-dipolar cycloaddition), making an unstable ring called the molozonide.'],
+  [.3,.55,'The ring falls apart','Both the C–C bond and a weak O–O bond break. That gives an aldehyde and a carbonyl oxide. This is the step that cuts the molecule in two.'],
+  [.55,.75,'They recombine into an ozonide','The two pieces add back together the other way round, giving the more stable ozonide, a five-membered ring with one O–O bond.'],
+  [.75,.95,'DMS reduces the ozonide','Dimethyl sulfide takes one O atom and becomes DMSO. The ring opens into two C=O compounds.'],
+  [.95,1,'Two carbonyls','Each carbon of the old C=C is now a C=O. Propene gives acetaldehyde and formaldehyde. In your notes, 4-methyl-1-pentene gives 3-methylbutanal the same way.']],
+ E:[[0,.5,'Reactants'],[.15,.75,'TS ‡'],[.3,.3,'Molozonide'],[.45,.6,'TS ‡'],[.55,.4,'Pieces'],[.65,.55,'TS ‡'],[.75,.15,'Ozonide'],[.86,.4,'TS ‡'],[1,0,'Products']],
+ build(t){const F=new Fr();const K=(a,b,c,d,e)=>kf(t,[[0,a],[.3,b],[.55,c],[.75,d],[.95,e]]);
+  const c1=F.a('C',K([-.67,0,0],[-.77,0,0],[-2.1,.2,0],[-1.15,0,0],[-2.6,-.9,0])),c2=F.a('C',K([.67,0,0],[.77,0,0],[2,.4,0],[1.15,0,0],[2.4,.2,0]));
+  const oa=F.a('O',K([-1.1,3.6,0],[-1.15,1.35,0],[-2.3,1.45,0],[-.72,1.35,0],[-1,2.3,0])),ob=F.a('O',K([0,4.3,0],[0,2.1,0],[-1.3,2.3,0],[.72,1.35,0],[2,1.35,0])),
+   oc=F.a('O',K([1.1,3.6,0],[1.15,1.35,0],[1.6,-.75,0],[0,-.85,0],[-2,-1.95,0]));
+  const W={c1c2:kf(t,[[0,2],[.3,1],[.5,0]]),c1oa:kf(t,[[.1,0],[.3,1],[.5,2],[.62,2],[.75,1],[.82,1],[.92,0]]),oaob:kf(t,[[0,1.5],[.3,1],[.82,1],[.92,0]]),
+   oboc:kf(t,[[0,1.5],[.3,1],[.5,0]]),c2oc:kf(t,[[.1,0],[.3,1],[.5,2],[.62,2],[.75,1],[.82,1],[.92,0]]),c2ob:kf(t,[[.6,0],[.75,1],[.82,1],[.92,2]]),c1oc:kf(t,[[.6,0],[.75,1],[.82,1],[.92,2]])};
+  F.b(c1,c2,W.c1c2);F.b(c1,oa,W.c1oa);F.b(oa,ob,W.oaob);F.b(ob,oc,W.oboc);F.b(c2,oc,W.c2oc);F.b(c2,ob,W.c2ob);F.b(c1,oc,W.c1oc);
+  const KD=(...v)=>N(K(...v));
+  F.h(c1,KD([-.5,0,.866],[-.55,-.45,.7],[.94,-.36,0],[-.55,-.18,.815],[.5,.87,0]));F.h(c1,KD([-.5,0,-.866],[-.55,-.45,-.7],[-.78,-.63,0],[-.55,-.18,-.815],[-1,0,0]));
+  alkyl(F,c2,KD([.5,0,.866],[.365,-.48,.8],[.98,.18,0],[.55,-.18,.815],[.98,-.18,0]),1,ZA);F.h(c2,KD([.5,0,-.866],[.365,-.48,-.8],[-.65,.76,0],[.55,-.18,-.815],[-.65,-.76,0]));
+  if(t>.6){const s=F.a('S',kf(t,[[.62,[-2.8,5.6,0]],[.8,[-1.6,4.3,0]],[.95,[-1,3.8,0]]]));F.b(s,oa,kf(t,[[.8,0],[.92,2]]));alkyl(F,s,N([-.6,.5,.62]),1,XA);alkyl(F,s,N([-.6,.5,-.62]),1,XA);
+    const v=win(t,.8,.84,.9,.94);F.arrow(s,oa,v);F.arrow([oa,ob],ob,v)}
+  if(t<.15){F.c(ob,'+');F.c(oa,'−')}if(t>.45&&t<.68){F.c(oa,'+');F.c(ob,'−')}
+  const vA=win(t,.05,.12,.24,.3);F.arrow([c1,c2],oc,vA);F.arrow(oa,c1,vA);
+  const vB=win(t,.32,.37,.48,.53);F.arrow([c1,c2],[c1,oa],vB);F.arrow([ob,oc],ob,vB);
+  const vC=win(t,.58,.62,.7,.75);F.arrow(ob,c2,vC);F.arrow(oc,c1,vC);
+  const vp=1-sg(t,.1,.28);F.o(c1,Y,.8,vp,'p',1);F.o(c2,Y,.8,vp,'p',1);
+  F.m=[['C1–C2 distance',[c1,c2]]];return F}},
+
+{id:'lindlar',name:'Lindlar hydrogenation (cis alkene)',short:'H₂, Lindlar',eq:'2-butyne + H<sub>2</sub>, Lindlar’s catalyst → <i>cis</i>-2-butene',
+ tag:['cis alkene','Catalyst delivers both H atoms to the same face'],makes:['Alkene'],
+ keys:['lindlar','poisoned','quinoline','cis alkene','cis-alkene','z alkene','2-butyne','partial hydrogenation'],
+ ctr:[0,.2,0],r:17,view:[.4,.35,1],views:[['Side',[0,.12,1]],['End on',[1,.15,.05]],['From below the metal',[0,-1,.1]]],
+ steps:[[0,.2,'H₂ splits on the catalyst','Lindlar’s catalyst is Pd poisoned with lead and quinoline. H₂ still splits into H atoms on its surface.'],
+  [.2,.42,'The alkyne lies on the metal','The triple bond binds to the surface through one of its π bonds.'],
+  [.42,.62,'First H adds','One H moves from the metal to a carbon, and that carbon bends from linear (sp, 180°) to 120° (sp²).'],
+  [.62,.82,'Second H, same face','Both H atoms come from below: syn addition. The two CH₃ groups end up on the same side.'],
+  [.82,1,'cis-2-Butene leaves','The poisoned catalyst holds the alkene too weakly to add more H₂, so it stops at the cis alkene. Compare with Na/NH₃ (trans) and H₂/Pt (all the way to the alkane).']],
+ E:[[0,.7,'Reactants'],[.3,.45,'On the metal'],[.52,.75,'TS ‡'],[.62,.5,''],[.72,.65,'TS ‡'],[1,.2,'cis-Alkene']],
+ build:t=>hydro(t,'lindlar')},
+
+{id:'na-nh3',name:'Dissolving metal reduction (Na, NH₃)',short:'Na, NH₃',eq:'2-butyne + Na, NH<sub>3</sub>(l) → <i>trans</i>-2-butene',
+ tag:['trans alkene','Trans radical anion intermediate'],makes:['Alkene'],
+ keys:['na/nh3','na, nh3','na nh3','li/nh3','sodium','ammonia','dissolving metal','birch','trans alkene','trans-alkene','e alkene','radical anion'],
+ ctr:[0,0,0],r:16,view:[.2,.3,1],views:[['Face on',[0,.05,1]],['Down the C=C',[1,.1,.05]]],
+ steps:[[0,.22,'Sodium gives an electron','Na in liquid NH₃ releases a free electron. It adds to the alkyne’s π* orbital, making a radical anion. The extra electrons repel each other, so the carbons bend apart trans.'],
+  [.22,.47,'NH₃ protonates the anion','The carbanion takes H⁺ from ammonia, leaving a vinyl radical that is still bent trans.'],
+  [.47,.67,'A second electron','Another electron from Na turns the radical into a vinyl anion. It stays trans, which keeps the bulky groups and the lone pair apart.'],
+  [.67,.9,'Second protonation','Another NH₃ gives up H⁺ to the anion.'],
+  [.9,1,'trans-2-Butene','The two H atoms ended up on opposite sides, so this is the trans (E) alkene. Compare with Lindlar, which gives cis.']],
+ E:[[0,.6,'Reactants'],[.2,.75,'Radical anion'],[.36,.85,'TS ‡'],[.47,.5,'Vinyl radical'],[.6,.6,'Vinyl anion'],[.78,.7,'TS ‡'],[1,.1,'Product']],
+ build(t){const F=new Fr();const a=sg(t,.04,.2),b=sg(t,.27,.45),c=sg(t,.5,.64),d=sg(t,.72,.88);
+  const Lc=1.2+.07*a+.07*c;const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,3-.5*a-.5*c);
+  const m1=alkyl(F,c1,sl([-1,0,0],[-.5,.866,0],a),1,ZA),m2=alkyl(F,c2,sl([1,0,0],[.5,-.866,0],a),1,ZA);
+  const r1=ptx(F,c1,[-.5,-.866,0],1-b,sg(t,.18,.27),sg(t,.45,.55),'N',2,1.09,1.01);
+  const r2=ptx(F,c2,[.5,.866,0],1-d,sg(t,.62,.72),sg(t,.88,.98),'N',2,1.09,1.01);
+  if(a<.97){const e=F.a('e',LP([-2.6,3.4,2.4],[0,.35,.3],a));F.c(e,'−');F.arrow(e,[c1,c2],win(t,0,.04,.12,.18),1)}
+  if(t>.4&&c<.97){const e=F.a('e',LP([2.8,-3.2,2.4],[.2,-.3,.3],c));F.c(e,'−');F.arrow(e,c2,win(t,.46,.5,.58,.63),1)}
+  if(a>.5&&b<.5)F.c(c1,'−');if(a>.5&&c<.5)F.c(c2,'•');if(c>.5&&d<.5)F.c(c2,'−');if(b>.5)F.c(r1.b,'−');if(d>.5)F.c(r2.b,'−');
+  F.o(c1,[-.5,-.866,0],.75,win(t,.12,.2,.3,.4),'lobe',1);F.o(c2,[.5,.866,0],.7,win(t,.12,.2,.72,.8),'lobe',1);
+  const vb=win(t,.25,.3,.4,.45);F.arrow(c1,r1.h,vb);F.arrow([r1.h,r1.b],r1.b,vb);const vd=win(t,.7,.75,.84,.88);F.arrow(c2,r2.h,vd);F.arrow([r2.h,r2.b],r2.b,vd);
+  F.m=[['CH₃–C–C–CH₃ dihedral',[m1,c1,c2,m2]],['C–C bond',[c1,c2]]];return F}},
+
+{id:'alkyne-h2',name:'Full hydrogenation of an alkyne (H₂, Pt)',short:'H₂, Pt alkyne',eq:'2-butyne + 2 H<sub>2</sub>, Pt → butane',
+ tag:['Alkane','Two rounds of syn addition'],makes:['Alkane'],
+ keys:['h2 pt alkyne','alkyne hydrogenation','2 h2','excess h2','pt','pd/c','ni','alkane from alkyne','butane'],
+ ctr:[0,.2,0],r:17,view:[.4,.35,1],views:[['Side',[0,.12,1]],['End on',[1,.15,.05]],['From below the metal',[0,-1,.1]]],
+ steps:[[0,.16,'The alkyne lands on Pt','On plain Pt the H₂ has already split into H atoms on the surface.'],
+  [.16,.46,'Two H add: a cis alkene','The first two H atoms add syn, giving cis-2-butene, but it stays stuck on the active metal.'],
+  [.46,.82,'Two more H add','The alkene picks up two more H atoms from the surface. Each carbon goes from sp² to sp³.'],
+  [.82,1,'Butane','Fully saturated. With Pt, Pd/C or Ni you can’t stop at the alkene; use Lindlar’s catalyst for that.']],
+ E:[[0,.8,'Reactants'],[.16,.6,'On the metal'],[.24,.8,'TS ‡'],[.31,.55,''],[.38,.7,'TS ‡'],[.48,.35,'cis-Alkene'],[.58,.52,'TS ‡'],[.66,.25,''],[.74,.4,'TS ‡'],[1,0,'Alkane']],
+ build:t=>hydro(t,'full')},
+
+{id:'dbl-e2',name:'Making an alkyne: double E2',short:'xs NaNH₂',eq:'1,2-dibromopentane + 1) xs NaNH<sub>2</sub> 2) H<sub>2</sub>O → 1-pentyne',
+ tag:['Alkyne','Two E2 eliminations'],makes:['Alkyne'],
+ keys:['nanh2','xs nanh2','excess nanh2','amide','dibromide','dibromo','vicinal','geminal','dihalide','double elimination','make alkyne'],
+ ctr:[.6,0,0],r:18,view:[.3,.4,1],views:[['Newman (down C1→C2)',[-1,.03,.04]],['Side',[0,.25,1]]],
+ steps:[[0,.08,'Vicinal dibromide','Two Br on neighbouring carbons. Making two π bonds takes two E2 reactions, so you need a very strong base: NaNH₂.'],
+  [.08,.32,'First E2','NH₂⁻ takes an H that is anti-periplanar to a Br, and that Br leaves. The result is a vinyl bromide.'],
+  [.32,.6,'Second E2','Another NH₂⁻ takes the vinyl H that is anti to the remaining Br. That makes the second π bond: an alkyne.'],
+  [.6,.8,'Third NH₂⁻ takes the end H','A terminal alkyne’s H is acidic enough for NH₂⁻ to remove, so a third equivalent gets used up making the acetylide. That’s why excess NaNH₂ is needed.'],
+  [.8,1,'Water gives the H back','Step 2, H₂O, protonates the acetylide and gives 1-pentyne.']],
+ E:[[0,.45,'Reactants'],[.2,.85,'TS ‡'],[.33,.55,'Vinyl bromide'],[.47,.95,'TS ‡'],[.6,.5,'Alkyne'],[.7,.6,'TS ‡'],[.8,.35,'Acetylide'],[.88,.45,'TS ‡'],[1,.4,'Product']],
+ build(t){const F=new Fr();const p1=sg(t,.08,.3),p2=sg(t,.36,.58),p3=sg(t,.63,.78),p4=sg(t,.84,.95);
+  const Lc=1.54-.2*p1-.14*p2;const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,1+p1+p2);
+  const sx=-T3-(.5-T3)*p1-.5*p2,d1=ph=>dir(sx,ph),d2=ph=>mxv(dir(sx,ph));
+  const ra=ptx(F,c1,d1(90),p1,sg(t,0,.08),sg(t,.3,.4),'N',2);
+  const br2=F.a('Br',A(F.P(c2),M(d2(270),1.94+.9*p1+3*sg(t,.3,.4))));F.b(c2,br2,1-p1);
+  const br1=F.a('Br',A(F.P(c1),M(d1(210-30*p1),1.94+.9*p2+3*sg(t,.58,.66))));F.b(c1,br1,1-p2);
+  const rc=ptx(F,c2,d2(30-30*p1),p2,sg(t,.3,.36),sg(t,.58,.66),'N',2);
+  alkyl(F,c2,d2(150+30*p1),3,ZA,XA);
+  const rb=ptx(F,c1,d1(330+30*p1),p3,sg(t,.58,.63),sg(t,.78,.84),'N',2);
+  let ow=-1,hw=-1;if(t>.78){const dw=N([-.75,.66,0]),tg=A(F.P(c1),[-1.06,0,0]);ow=F.a('O',A(tg,M(dw,1.53+3.5*(1-sg(t,.78,.84))-.3*p4+3*sg(t,.95,1))));
+    hw=F.a('H',LP(A(F.P(ow),M(dw,-.98)),tg,p4));F.b(ow,hw,1-p4);F.b(c1,hw,p4);F.h(ow,umb(dw,.33,ZA)[0],.98);if(p4>.5)F.c(ow,'−');
+    const v=win(t,.82,.86,.91,.95);F.arrow(c1,hw,v);F.arrow([ow,hw],ow,v)}
+  if(p1<.5)F.c(ra.b,'−');else F.c(br2,'−');if(p2<.5)F.c(rc.b,'−');else F.c(br1,'−');if(p3<.5)F.c(rb.b,'−');if(p3>.5&&p4<.5)F.c(c1,'−');
+  const v1=win(t,.04,.1,.24,.3);F.arrow(ra.b,ra.h,v1);F.arrow([c1,ra.h],[c1,c2],v1);F.arrow([c2,br2],br2,v1);
+  const v2=win(t,.33,.38,.52,.58);F.arrow(rc.b,rc.h,v2);F.arrow([c2,rc.h],[c1,c2],v2);F.arrow([c1,br1],br1,v2);
+  const v3=win(t,.6,.65,.73,.78);F.arrow(rb.b,rb.h,v3);F.arrow([c1,rb.h],c1,v3);
+  F.o(c1,Y,.7,win(t,.15,.3,.8,.9),'p',1);F.o(c2,Y,.7,win(t,.15,.3,.8,.9),'p',1);F.o(c1,ZA,.7,win(t,.42,.58,.8,.9),'p',1);F.o(c2,ZA,.7,win(t,.42,.58,.8,.9),'p',1);
+  F.m=[['C1–C2 bond',[c1,c2]]];return F}},
+
+{id:'alkylation',name:'Alkylating a terminal alkyne',short:'NaNH₂ then MeI',eq:'1-pentyne + 1) NaNH<sub>2</sub> 2) CH<sub>3</sub>I → 2-hexyne',
+ tag:['Longer alkyne','Acetylide does SN2 on CH₃I'],makes:['Alkyne','R–Nuc'],
+ keys:['acetylide','alkylation','mei','ch3i','methyl iodide','terminal alkyne','1-pentyne','nanh2 mei','alkynide','c-c bond'],
+ ctr:[-1.6,0,0],r:18,view:[.3,.4,1],views:[['Side',[0,.3,1]],['Down the axis',[-1,.05,.06]]],
+ steps:[[0,.08,'Terminal alkyne','An H on an sp carbon is unusually acidic (pKa ≈ 25), because the sp orbital holds its electrons close to carbon.'],
+  [.08,.32,'NH₂⁻ removes the H','Amide is strong enough (NH₃ has pKa ≈ 38) to pull off that H, leaving an acetylide anion with its lone pair in an sp orbital pointing straight out.'],
+  [.32,.5,'Methyl iodide lines up','The acetylide is a strong nucleophile. It lines up behind the C–I bond of CH₃I.'],
+  [.5,.8,'SN2 backside attack','A new C–C bond forms as I⁻ leaves. Watch the CH₃ umbrella flip. Only methyl and primary halides work, because the acetylide is also a strong base and would cause E2 on 2° or 3° halides.'],
+  [.8,1,'2-Hexyne','The chain grew by one carbon. This is how you build internal alkynes from terminal ones.']],
+ E:[[0,.55,'Reactants'],[.2,.8,'TS ‡'],[.36,.45,'Acetylide'],[.65,.85,'TS ‡'],[1,.1,'Product']],
+ build(t){const F=new Fr();const p1=sg(t,.08,.3),ap=sg(t,.4,.5),q=sg(t,.5,.8),lv=sg(t,.82,1);
+  const c1=F.a('C',[-.6,0,0]),c2=F.a('C',[.6,0,0]);F.b(c1,c2,3);alkyl(F,c2,XA,3,ZA,XA);
+  const r=ptx(F,c1,[-1,0,0],p1,sg(t,0,.08),sg(t,.3,.4),'N',2,1.06,1.01);
+  const dC=1.46+(1.6+3.5*(1-ap))*(1-q);const cm=F.a('C',[-.6-dC,0,0]);const io=F.a('I',[-.6-dC-2.14-.5*q-3*lv,0,0]);
+  F.b(c1,cm,q);F.b(cm,io,1-q);[90,210,330].forEach(ph=>F.h(cm,dir(T3*(1-2*q),ph)));
+  if(p1<.5)F.c(r.b,'−');else if(q<.5)F.c(c1,'−');if(q>.5)F.c(io,'−');
+  F.o(c1,[-1,0,0],.9,win(t,.24,.32,.55,.65),'lobe',1);F.o(cm,[1,0,0],.9,win(t,.4,.45,.55,.62),'lobe',-1);
+  const v1=win(t,.04,.1,.24,.3);F.arrow(r.b,r.h,v1);F.arrow([c1,r.h],c1,v1);const v2=win(t,.46,.52,.72,.8);F.arrow(c1,cm,v2);F.arrow([cm,io],io,v2);
+  F.m=[['C–CH₃ (new bond)',[c1,cm]],['C–I distance',[cm,io]]];return F}},
+
+{id:'hgso4',name:'Hydration of an alkyne (HgSO₄)',short:'HgSO₄, H₂SO₄',eq:'propyne + H<sub>2</sub>O, H<sub>2</sub>SO<sub>4</sub>, HgSO<sub>4</sub> → acetone',
+ tag:['Markovnikov ketone','The enol tautomerizes'],makes:['Ketone or aldehyde'],
+ keys:['hgso4','hg2+','mercury','mercuric','oxymercuration','alkyne hydration','methyl ketone','enol','tautomer','tautomerization','propyne'],
+ ctr:[0,.2,0],r:16,view:[.3,.35,1],views:[['Face on',[0,.05,1]],['Down the C–C',[1,.1,.05]]],
+ steps:[[0,.25,'Hg²⁺ grabs the π bond','HgSO₄ supplies Hg²⁺, which bridges the two alkyne carbons, much like a bromonium ion.'],
+  [.25,.45,'Water attacks the inner carbon','Water adds to C2, the more substituted carbon, which holds more of the + charge. It comes from the side opposite Hg. That is the Markovnikov part.'],
+  [.45,.58,'Lose a proton','Another water takes the extra H⁺ off the oxygen.'],
+  [.58,.76,'H⁺ replaces Hg','Acid swaps the Hg for an H. The result is an enol: an OH on a C=C.'],
+  [.76,1,'Enol → ketone (tautomerization)','Enols are unstable. H⁺ adds to C1 and the O–H gives up its H, so the C=C becomes C=O. You get the methyl ketone: acetone. Your notes’ 3-methyl-1-butyne gives 3-methyl-2-butanone the same way.']],
+ E:[[0,.6,'Reactants'],[.2,.5,'Mercurinium'],[.35,.75,'TS ‡'],[.5,.4,''],[.67,.55,'TS ‡'],[.76,.45,'Enol'],[.82,.62,'TS ‡'],[.88,.3,''],[1,0,'Ketone']],
+ build(t){const F=new Fr();const a=sg(t,.03,.22),w=sg(t,.26,.44),dp=sg(t,.47,.57),x=sg(t,.64,.76),tp=sg(t,.78,.86),td=sg(t,.88,.96);
+  const Lc=1.2+.14*w+.16*tp;const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,3-w-tp);
+  const U=umb([-1,0,0],T3,ZA);
+  F.h(c1,sl(sl([-1,0,0],[-.5,-.866,0],w),U[1],tp));
+  const rx=ptx(F,c1,sl([-.5,.866,0],U[0],tp),1-x,sg(t,.6,.66),sg(t,.76,.82),'O',2,1.09,.98);
+  const hg0=LP([0,4.2,0],[0,2.15,0],a),hg1=A(F.P(c1),M([-.5,.866,0],2.05));
+  if(t<.74){const hg=F.a('Hg',A(LP(hg0,hg1,w),M(N([-.2,.4,1]),3.8*sg(t,.55,.68))));F.b(c1,hg,a*.5*(1-w)+w*(1-x));F.b(c2,hg,a*.5*(1-w));F.c(hg,w<.5?'2+':'+');
+    F.arrow([c1,c2],hg,win(t,0,.06,.16,.22));F.arrow([c1,hg],hg,win(t,.6,.64,.7,.75))}
+  alkyl(F,c2,sl([1,0,0],[.5,.866,0],w),1,ZA);
+  const dO=[.5,-.866,0],o=F.a('O',A(F.P(c2),M(dO,1.36+3.8*(1-w)-.13*tp)));F.b(c2,o,w+tp);
+  const ud=umb(dO,.33,ZA);const r1=ptx(F,o,ud[0],dp,sg(t,.42,.47),sg(t,.57,.64),'O',2,.96,.98);
+  const rt=ptx(F,c1,U[2],1-tp,sg(t,.72,.78),sg(t,.86,.92),'O',2,1.09,.98);
+  const r2=ptx(F,o,ud[1],td,sg(t,.84,.88),sg(t,.96,1),'O',2,.96,.98);
+  if(w>.5&&dp<.5)F.c(o,'+');if(dp>.5)F.c(r1.b,'+');if(x<.5)F.c(rx.b,'+');if(tp<.5)F.c(rt.b,'+');if(tp>.5&&td<.5)F.c(o,'+');if(td>.5)F.c(r2.b,'+');
+  F.arrow(o,c2,win(t,.22,.28,.38,.44));const vd=win(t,.45,.49,.53,.57);F.arrow(r1.b,r1.h,vd);F.arrow([o,r1.h],o,vd);
+  F.arrow(rx.h,c1,win(t,.62,.66,.7,.75));const vt=win(t,.76,.79,.83,.86);F.arrow([c1,c2],rt.h,vt);F.arrow([rt.h,rt.b],rt.b,vt);
+  const vu=win(t,.86,.89,.93,.96);F.arrow(r2.b,r2.h,vu);F.arrow([o,r2.h],[o,c2],vu);
+  const vp=1-sg(t,.25,.42);F.o(c1,Y,.75,vp,'p',1);F.o(c2,Y,.75,vp,'p',1);
+  F.m=[['C1–C2 bond',[c1,c2]],['C2–O bond',[c2,o]]];return F}},
+
+{id:'alkyne-hb',name:'Hydroboration of an alkyne (aldehyde)',short:'R₂BH then H₂O₂',eq:'propyne + 1) R<sub>2</sub>BH 2) H<sub>2</sub>O<sub>2</sub>, NaOH → propanal',
+ tag:['anti-Markovnikov aldehyde','The enol tautomerizes'],makes:['Ketone or aldehyde'],
+ keys:['r2bh','9-bbn','disiamylborane','sia2bh','alkyne hydroboration','aldehyde from alkyne','enol','tautomer'],
+ ctr:[0,.6,0],r:16,view:[.3,.35,1],views:[['Face on',[0,.05,1]],['Down the C–C',[1,.1,.05]]],
+ steps:[[0,.15,'R₂BH comes in','A bulky borane is used so it adds only once. Its R groups are shown as CH₃ here; in practice it’s disiamylborane or 9-BBN.'],
+  [.15,.42,'Syn addition, B on the end carbon','In one four-center step, B goes to the less hindered end carbon and H to the inner carbon, both on the same face.'],
+  [.42,.7,'B is swapped for OH','H₂O₂ and NaOH replace B with OH right where B was, by the same steps as alkene hydroboration. That gives an enol.'],
+  [.7,.95,'Enol → aldehyde','In base, OH⁻ removes the O–H proton, and the enolate picks up H on carbon from water. The C=C becomes a C=O on the end carbon.'],
+  [.95,1,'Propanal','An aldehyde: anti-Markovnikov. HgSO₄/H₂SO₄ puts the O on the inner carbon instead and gives a ketone.']],
+ E:[[0,.55,'Reactants'],[.3,.9,'TS ‡'],[.45,.35,'Vinylborane'],[.6,.6,'TS ‡'],[.71,.4,'Enol'],[.77,.45,'TS ‡'],[.83,.5,'Enolate'],[.9,.55,'TS ‡'],[1,.05,'Aldehyde']],
+ build(t){const F=new Fr();const a=sg(t,0,.15),p=sg(t,.15,.42),ox=sg(t,.45,.6),hy=sg(t,.6,.68),tdp=sg(t,.72,.82),tpr=sg(t,.84,.95);
+  const Lc=1.2+.14*p+.16*tpr;const c1=F.a('C',[-Lc/2,0,0]),c2=F.a('C',[Lc/2,0,0]);F.b(c1,c2,3-p-.5*tdp-.5*tpr);
+  F.h(c1,sl([-1,0,0],[-.5,-.866,0],p));const V=umb([1,0,0],T3,ZA);
+  alkyl(F,c2,sl(sl([1,0,0],[.5,-.866,0],p),V[1],tpr),1,ZA);
+  const dB=[-.5,.866,0],Bp=A(F.P(c1),M(dB,1.55)),B0=[-1.2,4.6-1.3*a,.3],bpos=A(LP(B0,Bp,p),M(dB,2.6*ox+3*hy));
+  const b=F.a('B',bpos);F.b(c1,b,p*(1-ox));
+  const dH0=N([1,-.45,0]),nB=N(X(dH0,ZA));
+  const hb=F.a('H',LP(A(B0,M(dH0,1.19)),A(F.P(c2),M(sl([.5,.866,0],V[0],tpr),1.09)),p));F.b(b,hb,1-p);F.b(c2,hb,p);
+  mix(sp2pair(dH0,nB),sp2pair(M(dB,-1),nB),p).forEach(d=>alkyl(F,b,d,1,ZA));
+  F.o(b,D(nB,Y)<0?nB:M(nB,-1),.8,1-sg(t,.2,.38),'empty');
+  let o=-1;if(t>.43){o=F.a('O',LP(A(F.P(c1),A(M(dB,1.36),M(ZA,4))),A(F.P(c1),M(dB,1.36)),ox));F.b(c1,o,ox+.5*tdp+.5*tpr);F.b(b,o,ox*(1-hy));
+    const dOH=umb(dB,.33,ZA)[0];
+    if(t<.7){if(hy>.02){const k=F.a('H',A(F.P(o),M(dOH,.96+3*(1-hy))));F.b(o,k,hy)}}
+    else{const r=ptx(F,o,dOH,tdp,sg(t,.68,.72),sg(t,.84,.9),'O',1,.96,.97);if(tdp<.5)F.c(r.b,'−');else if(tpr<.5)F.c(o,'−');
+      const v=win(t,.7,.74,.78,.82);F.arrow(r.b,r.h,v);F.arrow([o,r.h],[c1,o],v)}}
+  const rw=ptx(F,c2,V[2],1-tpr,sg(t,.8,.84),sg(t,.95,1),'O',1,1.09,.98);if(tpr>.5)F.c(rw.b,'−');
+  const v1=win(t,.1,.18,.35,.42);F.arrow([c1,c2],b,v1);F.arrow([b,hb],c2,v1);
+  const v4=win(t,.82,.86,.91,.95);F.arrow([c1,c2],rw.h,v4);F.arrow([rw.h,rw.b],rw.b,v4);
+  const vp=1-sg(t,.2,.38);F.o(c1,Y,.75,vp,'p',1);F.o(c2,Y,.75,vp,'p',1);
+  F.m=o>=0?[['C1–O bond',[c1,o]],['C1–C2 bond',[c1,c2]]]:[['C1–B distance',[c1,b]]];return F}},
+
+{id:'alkyne-o3',name:'Ozonolysis of an alkyne (carboxylic acid)',short:'O₃ then H₂O (alkyne)',eq:'propyne + 1) O<sub>3</sub> 2) H<sub>2</sub>O → acetic acid + formic acid (→ CO<sub>2</sub>)',
+ tag:['Carboxylic acid','The triple bond is cut'],makes:['Carboxylic acid'],
+ keys:['alkyne ozonolysis','o3 h2o','o3, h2o','carboxylic acid','oxidative cleavage','alkyne o3','co2'],
+ ctr:[-.6,.8,0],r:18,view:[.2,.3,1],views:[['Front',[0,.1,1]],['Top',[0,1,.06]]],
+ steps:[[0,.3,'Ozone adds to the triple bond','O₃ adds across one π bond of the alkyne from one face.'],
+  [.3,.56,'The C≡C is cut','The C–C bond and the O–O bonds break. Each carbon is now bonded to oxygen instead of to the other carbon.'],
+  [.56,.86,'Water finishes the job','Water adds to the end carbon and passes an H to the other piece, giving two carboxylic acids.'],
+  [.86,1,'Acetic acid + formic acid','The inner carbon becomes a carboxylic acid, RCOOH. The terminal CH becomes formic acid, which is oxidized further to CO₂. This model is simplified: it shows where the atoms end up, not every intermediate.']],
+ E:[[0,.5,'Reactants'],[.18,.8,'TS ‡'],[.3,.45,'Ozonide-like'],[.45,.7,'TS ‡'],[.58,.35,'Pieces'],[.72,.5,'TS ‡'],[1,0,'Products']],
+ build(t){const F=new Fr();const K=(...v)=>kf(t,[[0,v[0]],[.12,v[1]],[.3,v[2]],[.55,v[3]]]);
+  const c1=F.a('C',K([-.6,0,0],[-.6,0,0],[-.67,0,0],[-2.9,.4,0])),c2=F.a('C',K([.6,0,0],[.6,0,0],[.67,0,0],[1.2,0,0]));
+  const o1=F.a('O',K([-1.1,4.2,0],[-1.1,3.2,0],[-1.1,1.3,0],[-3.5,1.45,0])),o2=F.a('O',K([0,4.9,0],[0,3.9,0],[0,2.05,0],[-.14,0,0])),o3=F.a('O',K([1.1,4.2,0],[1.1,3.2,0],[1.1,1.3,0],[1.8,1.05,0]));
+  const W=(k)=>kf(t,k);
+  F.b(c1,c2,W([[.12,3],[.3,2],[.48,0]]));F.b(c1,o1,W([[.12,0],[.3,1],[.5,2]]));F.b(o1,o2,W([[0,1.5],[.3,1],[.45,0]]));F.b(o2,o3,W([[0,1.5],[.3,1],[.5,0]]));
+  F.b(c2,o3,W([[.12,0],[.3,1],[.5,2]]));F.b(c2,o2,W([[.35,0],[.55,1]]));
+  F.h(c1,N(K([-1,0,0],[-1,0,0],[-.5,-.866,0],[-.5,-.866,0])));alkyl(F,c2,N(K([1,0,0],[1,0,0],[.5,-.866,0],[.5,-.866,0])),1,ZA);
+  const owP=kf(t,[[.58,[-1.5,-3.6,0]],[.75,[-1.54,.4,0]]]),ow=F.a('O',owP);F.b(c1,ow,W([[.62,0],[.75,1]]));
+  F.h(ow,N([.3,-.95,0]),.96);const hf=[-.46,-.9,0];const hw=F.a('H',LP(A(owP,M(N(S(hf,owP)),.96)),hf,sg(t,.76,.85)));
+  F.b(ow,hw,1-sg(t,.76,.85));F.b(o2,hw,sg(t,.76,.85));
+  if(t<.15){F.c(o2,'+');F.c(o1,'−')}if(t>.5&&t<.8)F.c(o2,'−');if(t>.7&&t<.8)F.c(ow,'+');
+  const vA=win(t,.1,.16,.24,.3);F.arrow([c1,c2],o1,vA);F.arrow(o3,c2,vA);F.arrow(ow,c1,win(t,.6,.65,.71,.75));
+  const vH=win(t,.75,.78,.82,.85);F.arrow(o2,hw,vH);F.arrow([ow,hw],ow,vH);
+  const vp=1-sg(t,.12,.28);F.o(c1,Y,.75,vp,'p',1);F.o(c2,Y,.75,vp,'p',1);
+  F.m=[['C1–C2 distance',[c1,c2]]];return F}},
+
+{id:'hofmann',name:'E2 with a bulky base (Hofmann vs Zaitsev)',short:'E2 Hofmann',eq:'2-bromo-2-methylbutane + <i>t</i>-BuO<sup>−</sup> → 2-methyl-1-butene (EtO<sup>−</sup> gives 2-methyl-2-butene)',
+ tag:['Hofmann vs Zaitsev','A bulky base takes the easiest H to reach'],makes:['Alkene'],
+ keys:['hofmann','bulky','t-buok','tbuok','kotbu','t-buo','tert-butoxide','lda','dbu','dbn','et3n','zaitsev','less substituted','methylbutane'],
+ ctr:[.6,.9,0],r:19,view:[.35,.45,1],faces:['Bulky t-BuO⁻','Small EtO⁻'],faceL:'Base',
+ views:[['Newman (down the C–C)',[-1,.02,.03]],['Side',[0,.2,1]]],
+ steps:[[0,.25,'The base picks a β-H','There are two kinds of β-H: on the CH₃ (C1) and on the CH₂ (C3). Bulky t-BuO⁻ can’t squeeze in to reach the CH₂ hydrogens, so it takes one from the exposed CH₃. Small EtO⁻ can reach the CH₂. Switch the base to compare.'],
+  [.25,.75,'One concerted step','Just like any E2: the H and Br are anti-periplanar, the base pulls off H, the π bond forms, and Br⁻ leaves, all at once.'],
+  [.75,1,'Hofmann or Zaitsev product','t-BuO⁻ gives 2-methyl-1-butene, the less substituted (Hofmann) alkene. EtO⁻ gives 2-methyl-2-butene, the more substituted (Zaitsev) alkene.']],
+ E:[[0,.3,'Reactants'],[.5,1,'TS ‡'],[1,.15,'Products']],
+ build(t,face){const F=new Fr();const p=sg(t,.25,.75),aw=sg(t,.75,1);const Lc=1.54-.2*p,sx=-T3-(.5-T3)*p;
+  const c2=F.a('C',[-Lc/2,0,0]),c3=F.a('C',[Lc/2,0,0]);F.b(c2,c3,1+p);const d2=ph=>dir(sx,ph),d3=ph=>mxv(dir(sx,ph));
+  const br=F.a('Br',A(F.P(c2),M([-T3,-S3,0],1.94+.9*p+3*aw)));F.b(c2,br,1-p);
+  alkyl(F,c2,d2(150+30*p),1);if(face)alkyl(F,c2,d2(30-30*p),1);else alkyl(F,c2,d2(30-30*p),2,ZA,d2(30));
+  F.h(c3,d3(330+30*p));if(face)alkyl(F,c3,d3(210-30*p),1);else F.h(c3,d3(210-30*p));
+  const dH=[T3,S3,0],c3p=F.P(c3),Dd=5.5-2.2*sg(t,0,.25)-.3*p+3*aw,o=F.a('O',A(c3p,M(dH,Dd)));
+  const ha=F.a('H',LP(A(c3p,M(dH,1.09)),A(F.P(o),M(dH,-.96)),p));F.b(c3,ha,1-p);F.b(o,ha,p);
+  const gd=N(A(M(dH,.26),[0,0,.97]));if(face)alkyl(F,o,gd,2,XA,gd);else tbu(F,o,gd);
+  if(p<.5)F.c(o,'−');else F.c(br,'−');
+  const v=win(t,.12,.2,.45,.55);F.arrow(o,ha,v);F.arrow([c3,ha],[c2,c3],v);F.arrow([c2,br],br,v);
+  const vp=sg(t,.38,.62);F.o(c2,[0,1,0],.8,vp,'p',1);F.o(c3,[0,1,0],.8,vp,'p',1);
+  F.m=[['H–C–C–Br dihedral',[ha,c3,c2,br]],['C–C bond',[c2,c3]]];return F}},
+
+{id:'e1',name:'E1: dehydrating an alcohol',short:'E1',eq:'2-methyl-2-pentanol + conc. H<sub>2</sub>SO<sub>4</sub>, heat → 2-methyl-2-pentene + H<sub>2</sub>O',
+ tag:['Zaitsev alkene','Carbocation, then a weak base removes a β-H'],makes:['Alkene'],
+ keys:['e1','dehydration','h2so4','conc','heat','δ','alcohol to alkene','tertiary alcohol','methyl-2-pentanol','h3po4','tsoh'],
+ ctr:[.4,0,0],r:18,view:[.3,.5,1],views:[['Along C–O',[1,.03,.03]],['Side',[0,.3,1]]],
+ steps:[[0,.22,'Acid protonates the OH','OH⁻ is a terrible leaving group. H₂SO₄ (shown as H₃O⁺) turns –OH into –OH₂⁺, and water is a good leaving group.'],
+  [.22,.47,'Water leaves (slow step)','The C–O bond breaks on its own, leaving a tertiary carbocation. Only the substrate is in this step, so rate = k[substrate].'],
+  [.47,.58,'Flat carbocation','C2 is sp² with an empty p orbital (grey). A C–H bond on the next carbon lines up with it.'],
+  [.58,.86,'Water removes a β-H','A weak base takes that H, and the C–H electrons fall into the empty p orbital to make the π bond.'],
+  [.86,1,'2-Methyl-2-pentene','The more substituted (Zaitsev) alkene. Heat favours E1 over SN1.']],
+ E:[[0,.25,'Alcohol'],[.12,.4,'TS ‡'],[.22,.15,'Oxonium'],[.36,.95,'TS ‡'],[.5,.62,'Carbocation'],[.7,.8,'TS ‡'],[1,.2,'Alkene']],
+ build:t=>tert(t,false)},
+
+{id:'alc-hbr',name:'Alcohol + HBr (SN1)',short:'ROH + HBr',eq:'2-methyl-2-pentanol + HBr → 2-bromo-2-methylpentane + H<sub>2</sub>O',
+ tag:['OH replaced by Br','Protonate OH, water leaves, Br⁻ adds (SN1)'],makes:['Alkyl halide'],
+ keys:['alcohol hbr','roh hbr','hbr','hcl','alcohol to alkyl halide','methyl-2-pentanol','tertiary alcohol','ol hbr'],
+ ctr:[.2,0,0],r:18,view:[.3,.5,1],views:[['Along C–O',[1,.03,.03]],['Side',[0,.3,1]]],
+ steps:[[0,.22,'HBr protonates the OH','HBr is a strong acid. It turns –OH into –OH₂⁺, a good leaving group, and leaves Br⁻ behind.'],
+  [.22,.47,'Water leaves (slow step)','The C–O bond breaks and a tertiary carbocation forms, just like SN1.'],
+  [.47,.58,'Bromide goes around','The flat cation is open on both faces. Br⁻ comes in from the side opposite the departing water.'],
+  [.58,.84,'Br⁻ attacks','Bromide bonds to the empty p orbital.'],
+  [.84,1,'2-Bromo-2-methylpentane','OH has been replaced by Br. Secondary and tertiary alcohols react this way (SN1). Primary alcohols can’t form a stable cation, so they react with HBr by SN2 instead.']],
+ E:[[0,.3,'Alcohol'],[.12,.45,'TS ‡'],[.22,.2,'Oxonium'],[.36,.95,'TS ‡'],[.52,.62,'Carbocation'],[.7,.72,'TS ‡'],[1,.1,'Product']],
+ build:t=>tert(t,true)},
+
+{id:'rad-br',name:'Radical bromination (Br₂, light)',short:'Br₂, hν',eq:'2-methylpentane + Br<sub>2</sub>, hν → 2-bromo-2-methylpentane + HBr',
+ tag:['Br at the most substituted carbon','The most stable radical forms'],makes:['Alkyl halide'],
+ keys:['hν','hv','light','uv','radical bromination','radical halogenation','br2 hv','br2, hv','nbs','alkane','free radical','methylpentane','cl2 hv'],
+ ctr:[1.2,0,0],r:19,view:[.25,.45,1],views:[['Side',[0,.3,1]],['Along the C–H',[1,.03,.03]]],
+ steps:[[0,.18,'Light splits Br₂','hν breaks the weak Br–Br bond evenly (homolysis): each Br keeps one electron. Purple single-barbed arrows each move one electron.'],
+  [.18,.46,'Br• takes the tertiary H','Br• pulls off the H whose loss leaves the most stable radical: tertiary > secondary > primary. Bromination is very selective for this H; chlorination is much less picky.'],
+  [.46,.56,'Flat tertiary radical','The carbon radical is nearly planar, with its unpaired electron in a p orbital.'],
+  [.56,.85,'The radical grabs Br from Br₂','It takes one Br atom from a new Br₂. That makes the product and a new Br•, which keeps the chain going.'],
+  [.85,1,'2-Bromo-2-methylpentane','Br replaced the tertiary H. If that carbon were a stereocenter, the flat radical would give a racemic mixture.']],
+ E:[[0,.35,'Reactants'],[.32,.62,'TS ‡'],[.5,.45,'Radical'],[.68,.58,'TS ‡'],[1,.1,'Products']],
+ build(t){const F=new Fr();const hom=sg(t,.03,.16),app=sg(t,.16,.24),ab=sg(t,.24,.44),lv=sg(t,.48,.62),ap2=sg(t,.48,.58),at=sg(t,.58,.82),lv2=sg(t,.86,1);
+  const s=-T3+T3*ab+T3*at;const c=F.a('C',[0,0,0]);alkyl(F,c,dir(s,90),1);alkyl(F,c,dir(s,210),1);alkyl(F,c,dir(s,330),3,XA,dir(0,330));
+  let hI;
+  if(t<.16){hI=F.h(c,XA);const ba=F.a('Br',[6.15,0,0]),bb=F.a('Br',[6.15,2.28+4*hom,1.5*hom]);F.b(ba,bb,1-hom);if(hom>.5){F.c(ba,'•');F.c(bb,'•')}
+    const v=win(t,0,.03,.12,.16);F.arrow([ba,bb],ba,v,1);F.arrow([ba,bb],bb,v,1)}
+  else{const r=ptx(F,c,XA,ab,app,lv,'Br',0,1.09,1.41);hI=r.h;if(ab<.5)F.c(r.b,'•');
+    const v=win(t,.2,.26,.38,.44);F.arrow(r.b,r.h,v,1);F.arrow([c,r.h],r.h,v,1);F.arrow([c,r.h],c,v,1);
+    if(t<.3)F.c(F.a('Br',[6.15,6.28,1.5]),'•')}
+  let brc=-1;if(t>.46){const dC=1.94+(.7+3.5*(1-ap2))*(1-at);brc=F.a('Br',[-dC,0,0]);const brd=F.a('Br',[-dC-2.28-.5*at-3*lv2,0,0]);F.b(brc,brd,1-at);F.b(c,brc,at);if(at>.5)F.c(brd,'•');
+    const v=win(t,.54,.6,.76,.82);F.arrow(c,brc,v,1);F.arrow([brc,brd],brc,v,1);F.arrow([brc,brd],brd,v,1)}
+  if(ab>.5&&at<.5)F.c(c,'•');F.o(c,XA,.9,win(t,.36,.44,.6,.72),'p',1);
+  F.m=brc>=0?[['C–Br (new)',[c,brc]]]:hI>=0?[['C–H distance',[c,hI]]]:[];return F}},
+
+];
+
+RX.push(...RX2);
+const byId=Object.fromEntries(RX.map(r=>[r.id,r]));
+
+/* ---------- 3D scene ---------- */
+const stage=$('#stage'),cv=$('#cv'),lab=$('#lab');
+if(!window.THREE){$('#hName').textContent='The 3D engine could not load. Check your connection and reload.';return}
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);scene.add(cam);
+scene.add(new THREE.HemisphereLight(0xffffff,0x40444c,.75));const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(4,6,8);cam.add(dl);
+const COL={H:0xf7f8fa,C:0x5a5f68,O:0xe0342b,N:0x3b64e0,Br:0xa0401f,I:0x7b3fa0,S:0xe2b52c,B:0xe89a7c,Os:0x3f7f8c,Hg:0x8e99a8,Pt:0xa9b4c4,Pd:0xb4bccb,e:0x2f6df6},RAD={H:.24,C:.36,O:.34,N:.34,Br:.48,I:.55,S:.44,B:.34,Os:.5,Hg:.52,Pt:.62,Pd:.62,e:.15};
+const sph=new THREE.SphereGeometry(1,32,20),cyl=new THREE.CylinderGeometry(1,1,1,14,1),cone=new THREE.ConeGeometry(1,1,18);
+const mats={},mat=e=>mats[e]||(mats[e]=new THREE.MeshStandardMaterial({color:COL[e],roughness:e==='Pt'||e==='Pd'?.45:.38,metalness:.05,emissive:e==='e'?0x2f6df6:0,emissiveIntensity:e==='e'?.5:0}));
+const dashM=new THREE.MeshStandardMaterial({color:0x8a94a3,roughness:.5,transparent:true,opacity:.8});
+function pool(make){const arr=[];let n=0;return{reset(){n=0},get(){if(n>=arr.length){const m=make();arr.push(m);scene.add(m)}const m=arr[n++];m.visible=true;return m},hide(){for(let i=n;i<arr.length;i++)arr[i].visible=false}}}
+const atomP=pool(()=>new THREE.Mesh(sph,mat('C'))),solidP=pool(()=>new THREE.Mesh(cyl,mat('C'))),dashP=pool(()=>new THREE.Mesh(cyl,dashM)),
+ tubeP=pool(()=>new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x2f6df6,transparent:true}))),
+ headP=pool(()=>new THREE.Mesh(cone,new THREE.MeshBasicMaterial({color:0x2f6df6,transparent:true}))),
+ lobeP=pool(()=>new THREE.Mesh(sph,new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:.6})));
+const P=[atomP,solidP,dashP,tubeP,headP,lobeP];
+const UP=new THREE.Vector3(0,1,0),tv=new THREE.Vector3(),v3=a=>new THREE.Vector3(a[0],a[1],a[2]);
+function rod(m,p,q,r){const d=S(q,p),l=L(d)||1e-6;m.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);tv.set(d[0]/l,d[1]/l,d[2]/l);m.quaternion.setFromUnitVectors(UP,tv);m.scale.set(r,l,r)}
+let camDir=[0,0,-1];
+function perp(d){let p=X(d,camDir);if(L(p)<.1)p=X(d,[0,1,0]);if(L(p)<.1)p=X(d,[1,0,0]);return N(p)}
+function drawBond(F,[i,j,o]){if(o<.06)return;const p=F.P(i),q=F.P(j),pp=perp(N(S(q,p)));let n=Math.floor(o+.04),f=o-n;if(f<.08)f=0;const tot=n+(f?1:0);
+  for(let k=0;k<tot;k++){const off=M(pp,(k-(tot-1)/2)*.22),a=A(p,off),b=A(q,off);
+    if(k<n){const mid=LP(a,b,.5),r=tot>1?.07:.1;let m=solidP.get();m.material=mat(F.at[i].e);rod(m,a,mid,r);m=solidP.get();m.material=mat(F.at[j].e);rod(m,mid,b,r)}
+    else{const r=.035+.045*f;for(let s=0;s<7;s++){const m=dashP.get();rod(m,LP(a,b,(s+.2)/7),LP(a,b,(s+.8)/7),r)}}}}
+const pt=(F,x)=>Array.isArray(x)?LP(F.P(x[0]),F.P(x[1]),.5):F.P(x);
+function drawArrow(F,a){let s=pt(F,a.f),e=pt(F,a.t);const u=N(S(e,s));const bd=perp(u);
+  if(!Array.isArray(a.f))s=A(A(s,M(u,RAD[F.at[a.f].e]+.1)),M(bd,.28));
+  if(!Array.isArray(a.t))e=S(e,M(u,RAD[F.at[a.t].e]+.2));
+  const l=L(S(e,s));if(l<.05)return;const cp=A(LP(s,e,.5),M(bd,Math.max(.55,l*.42)));
+  const cur=new THREE.QuadraticBezierCurve3(v3(s),v3(cp),v3(e));const m=tubeP.get();m.geometry.dispose();m.geometry=new THREE.TubeGeometry(cur,28,a.h?.035:.05,7,false);m.material.opacity=a.v;m.material.color.set(a.h?0x8b3fd9:0x2f6df6);
+  const tg=cur.getTangent(1),h=headP.get();h.position.copy(v3(e)).addScaledVector(tg,.12);h.quaternion.setFromUnitVectors(UP,tg);h.scale.set(a.h?.12:.15,a.h?.3:.36,a.h?.04:.15);h.material.opacity=a.v;h.material.color.set(a.h?0x8b3fd9:0x2f6df6)}
+function drawOrb(F,o){const c=F.P(o.i),d=N(o.d),s=o.s,lobes=o.kind==='lobe'?[[1,o.ph]]:[[1,o.ph],[-1,-o.ph]];
+  for(const[sgn,ph]of lobes){const m=lobeP.get(),dd=M(d,sgn);m.position.set(...A(c,M(dd,.62*s)));tv.set(...dd);m.quaternion.setFromUnitVectors(UP,tv);m.scale.set(.34*s,.62*s,.34*s);
+    m.material.color.set(o.kind==='empty'?0x9fb0c4:ph>0?0x3f8cff:0xf2c14e);m.material.opacity=(o.kind==='empty'?.34:.5)*o.v}}
+
+/* camera */
+const cs={th:.3,ph:1.1,r:15,T:[0,0,0]};let tw=null;
+function placeCam(){const{th,ph,T}=cs,r=cs.r*Math.max(1,.95/cam.aspect)**.8;cam.position.set(T[0]+r*Math.sin(ph)*Math.sin(th),T[1]+r*Math.cos(ph),T[2]+r*Math.sin(ph)*Math.cos(th));cam.lookAt(T[0],T[1],T[2]);
+  camDir=N(S(T,[cam.position.x,cam.position.y,cam.position.z]))}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setView(e,r){const d=N(e),th=Math.atan2(d[0],d[2]),ph=Math.acos(Math.max(-1,Math.min(1,d[1])));const to={th,ph,r:r||cs.r};
+  let dth=to.th-cs.th;dth=((dth+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;to.th=cs.th+dth;
+  if(RM){Object.assign(cs,to);return}tw={from:{th:cs.th,ph:cs.ph,r:cs.r},to,t0:performance.now()}}
+const ptrs=new Map();let pinch=0;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#viewSw,#mech2d'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);tw=null});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const[px,py]=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===1){cs.th-=(e.clientX-px)*.008;cs.ph=Math.max(.05,Math.min(Math.PI-.05,cs.ph-(e.clientY-py)*.008))}
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cs.r=Math.max(5,Math.min(40,cs.r*pinch/d));pinch=d}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#mech2d'))return;e.preventDefault();cs.r=Math.max(5,Math.min(40,cs.r*Math.exp(e.deltaY*.001)))},{passive:false});
+
+/* labels */
+const spans=[];function span(i){if(!spans[i]){const s=document.createElement('span');lab.appendChild(s);spans[i]=s}return spans[i]}
+const pv=new THREE.Vector3();
+
+/* ---------- state ---------- */
+let rx=RX[0],t=0,playing=false,speed=1,face=0,show={arr:true,orb:true,lab:false},last=performance.now(),curStep=-1,lastRead='';
+const DUR=13;
+function frameAt(){return rx.build(t,face)}
+function render(){const W=stage.clientWidth,H=stage.clientHeight;if(cv.width!==Math.round(W*R.getPixelRatio())||cv.height!==Math.round(H*R.getPixelRatio())){R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+  placeCam();const F=frameAt();P.forEach(p=>p.reset());
+  F.at.forEach(a=>{const m=atomP.get();m.material=mat(a.e);m.position.set(...a.p);const r=RAD[a.e];m.scale.set(r,r,r)});
+  F.bd.forEach(b=>drawBond(F,b));if(show.arr)F.ar.forEach(a=>drawArrow(F,a));if(show.orb)F.orb.forEach(o=>drawOrb(F,o));
+  P.forEach(p=>p.hide());R.render(scene,cam);
+  let k=0;F.at.forEach((a,i)=>{if(a.q)return;const ch=F.ch[i],nm=show.lab||!(a.e==='C'||a.e==='H');if(!ch&&!nm)return;pv.set(...a.p).project(cam);if(pv.z>1)return;
+    const s=span(k++);s.style.display='';s.innerHTML=(nm?a.e:'')+(ch?'<i>'+ch+'</i>':'');s.style.transform=`translate(${((pv.x+1)/2*W-5).toFixed(1)}px,${((1-pv.y)/2*H-8).toFixed(1)}px)`});
+  for(let i=k;i<spans.length;i++)spans[i].style.display='none';
+  return F}
+function dihed(p0,p1,p2,p3){const b0=S(p0,p1),b1=N(S(p2,p1)),b2=S(p3,p2),v=S(b0,M(b1,D(b0,b1))),w=S(b2,M(b1,D(b2,b1)));return Math.atan2(D(X(b1,v),w),D(v,w))/rad}
+function measure(F,ids){if(ids.some(i=>!(i>=0&&i<F.at.length)))return'–';const p=ids.map(i=>F.P(i));if(p.length===2)return L(S(p[1],p[0])).toFixed(2)+' Å';
+  if(p.length===3){const a=N(S(p[0],p[1])),b=N(S(p[2],p[1]));return(Math.acos(Math.max(-1,Math.min(1,D(a,b))))/rad).toFixed(0)+'°'}return Math.abs(dihed(...p)).toFixed(0)+'°'}
+function cip(F){if(!F.st)return null;if(!F.st.p)return'none (flat cation)';const c=F.P(F.st.c),[a,b,d]=F.st.p.slice(0,3).map(i=>S(F.P(i),c));return D(a,X(b,d))<0?'R':'S'}
+
+/* ================= study app ================= */
+/* Library chapters. To add a reaction: add an entry to RX (engine section) and its id here. */
+const CHAPTERS=[['Substitution & elimination',['sn2','sn1','e2','hofmann','e1']],['Alcohols & alkanes',['alc-hbr','rad-br']],
+ ['Alkene additions',['markovnikov','hbr-roor','acid-hydration','hydroboration','h2-alkene','br2','halohydrin','mcpba','anti-diol','syn-diol','ozonolysis']],
+ ['Alkynes',['lindlar','na-nh3','alkyne-h2','dbl-e2','alkylation','hgso4','alkyne-hb','alkyne-o3']]];
+const TARGETS=['Alkane','Alkene','Alkyne','Alkyl halide','Alcohol','1,2-Disubstituted','Ketone or aldehyde','Carboxylic acid','R–Nuc'];
+const SUGS={_:['Explain this step simply','Why does it go this way and not another?','What would change with a different reagent?'],
+ sn2:['Why must the nucleophile attack from the back?','Why doesn’t this work on a tertiary carbon?'],sn1:['Why is the product racemic?','Why is ionization the slow step?'],
+ e2:['Why do H and Br have to be anti?','Why trans and not cis?'],markovnikov:['Why does H go to C1?','What would a peroxide change?'],
+ hofmann:['Why can’t t-BuO⁻ reach the CH₂ hydrogens?','When do I get Hofmann vs Zaitsev?'],e1:['Why does the OH need to be protonated?','Why does heat favour E1 over SN1?'],
+ 'alc-hbr':['Why doesn’t a primary alcohol do SN1?','Could this carbocation rearrange?'],'rad-br':['Why is bromination so selective?','What does each half-arrow mean?'],
+ 'hbr-roor':['Why does Br add to the end carbon?','Why doesn’t HCl do this with peroxides?'],'acid-hydration':['Why is protonation the slow step?','Could the carbocation rearrange here?'],
+ hydroboration:['Why does B go to the less substituted carbon?','Why is it syn?'],'h2-alkene':['Why is the product cis?','Why is this product meso?'],
+ br2:['Why is it anti and not syn?','Why is the product racemic?'],halohydrin:['Why does water attack instead of Br⁻?','Which carbon gets the OH in an unsymmetrical alkene?'],
+ mcpba:['Why does the O add to one face?','What happens to a trans alkene?'],'anti-diol':['Why does water attack from the bottom?','How is this different from OsO₄?'],
+ 'syn-diol':['Why are both OH groups on the same face?','Why is only a little OsO₄ needed?'],ozonolysis:['What would 2-methyl-2-butene give?','What does DMS do?'],
+ lindlar:['Why does it stop at the alkene?','How would I get the trans alkene?'],'na-nh3':['Why does it end up trans?','Where do the electrons come from?'],
+ 'alkyne-h2':['Why can’t I stop at the alkene here?','Is the alkene halfway through cis or trans?'],'dbl-e2':['Why does it need three equivalents of NaNH₂?','Why is H₂O added at the end?'],
+ alkylation:['Why only methyl or primary halides?','Why is the alkyne H acidic?'],hgso4:['Why does O go to the inner carbon?','What is a tautomer?'],
+ 'alkyne-hb':['Why an aldehyde and not a ketone?','Why use a bulky borane?'],'alkyne-o3':['Why does the end carbon become CO₂?','How is this different from alkene ozonolysis?']};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={play:'<path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="3"/>',re:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>'};
+let eKey='';
+/* ----- library ----- */
+function libRender(){const f=$('#filt').value.trim().toLowerCase(),mk=$('#mk').value;let any=false;
+ $('#libList').innerHTML=CHAPTERS.map(([ch,ids])=>{const items=ids.map(id=>byId[id]).filter(r=>r&&(!mk||(r.makes||[]).includes(mk))&&(!f||(r.name+' '+r.eq+' '+r.keys.join(' ')+' '+ch).toLowerCase().includes(f)));if(!items.length)return'';any=true;
+  return`<div class="ch"><h4>${esc(ch)}</h4>${items.map(r=>{const on=r===rx;return`<button type="button" class="item" data-id="${r.id}" aria-current="${on}"><b>${esc(r.short)}</b><span>${r.eq}</span></button>${on?`<ol class="steps">${r.steps.map((s,i)=>`<li><button type="button" data-s="${i}"><span class="n">${i+1}</span>${esc(s[2])}</button></li>`).join('')}</ol>`:''}`}).join('')}</div>`}).join('');
+ if(!any)$('#libList').innerHTML='<p class="empty">No reaction matches. Ask Claude about it on the right.</p>';curStep=-1}
+$('#filt').addEventListener('input',libRender);
+$('#mk').innerHTML+=TARGETS.map(x=>`<option>${esc(x)}</option>`).join('');$('#mk').addEventListener('change',libRender);
+$('#libList').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){goStep(+s.dataset.s);return}const b=e.target.closest('[data-id]');if(b)loadRxId(b.dataset.id,true)});
+function loadRxId(id,autoplay,view){const r=byId[id];if(!r)return false;rx=r;t=0;face=0;curStep=-1;lastRead=null;eKey='';cs.T=rx.ctr;cs.r=rx.r;const d=N(rx.view);cs.th=Math.atan2(d[0],d[2]);cs.ph=Math.acos(d[1]);tw=null;playing=autoplay&&!RM;
+ $('#rName').textContent=rx.name;$('#rEq').innerHTML=rx.eq;$('#rTag').hidden=!rx.tag;if(rx.tag)$('#rTag').innerHTML=`<b>${esc(rx.tag[0])}</b><span>${esc(rx.tag[1])}</span>`;
+ $('#views').innerHTML=rx.views.map((v,i)=>`<button class="btn" type="button" data-v="${i}">${esc(v[0])}</button>`).join('')+'<button class="btn ghost" type="button" data-v="r">Reset view</button>';
+ $('#faceG').hidden=!rx.faces;if(rx.faces){$('#faceL').textContent=rx.faceL||'';$('#faceS').setAttribute('aria-label',rx.faceL||'Option');$('#faceS').innerHTML=rx.faces.map((x,i)=>`<button type="button" data-f="${i}">${esc(x)}</button>`).join('');setFace(0)}
+ libRender();sugRender();mechRender();try{if(location.hash.slice(1)!==rx.id)location.hash=rx.id}catch(e){}return true}
+function setFace(f){face=f;document.querySelectorAll('#faceS button').forEach((b,i)=>b.setAttribute('aria-pressed',i===f))}
+function goStep(i){i=Math.max(0,Math.min(rx.steps.length-1,i));t=rx.steps[i][0]+.001;playing=!RM;if(RM)t=(rx.steps[i][0]+rx.steps[i][1])/2}
+/* ----- model controls ----- */
+$('#play').onclick=()=>{if(t>=1)t=0;playing=!playing};
+$('#speed').onchange=e=>speed=+e.target.value;
+[['tArr','arr'],['tOrb','orb'],['tLab','lab']].forEach(([id,k])=>{$('#'+id).onclick=e=>{show[k]=!show[k];e.currentTarget.setAttribute('aria-pressed',show[k])}});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='r')setView(rx.view,rx.r);else setView(rx.views[+b.dataset.v][1])});
+$('#faceS').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)setFace(+b.dataset.f)});
+/* ----- energy curve scrubber ----- */
+const esvg=$('#esvg'),curve=$('#curve');
+function eAt(x){const E=rx.E;for(let i=0;i<E.length-1;i++)if(x<=E[i+1][0]){const u=(x-E[i][0])/(E[i+1][0]-E[i][0]);return E[i][1]+(E[i+1][1]-E[i][1])*(1-Math.cos(Math.PI*u))/2}return E[E.length-1][1]}
+const ex=x=>20+x*(esvg.clientWidth-40),ey=y=>esvg.clientHeight-30-y*(esvg.clientHeight-58);
+function drawE(){const W=esvg.clientWidth,H=esvg.clientHeight;if(!W)return;const key=rx.id+W+'x'+H;
+ if(key!==eKey){eKey=key;let d='';for(let i=0;i<=140;i++){const x=i/140;d+=(i?'L':'M')+ex(x).toFixed(1)+' '+ey(eAt(x)).toFixed(1)}
+  const marks=rx.steps.map((s,i)=>{const x=ex(s[0]+.0001);return`<g class="sm"><line x1="${x}" x2="${x}" y1="${H-22}" y2="${ey(eAt(s[0]))+6}" stroke="#e3e8ef" stroke-dasharray="2 3"/><circle cx="${x}" cy="${H-14}" r="9" fill="#fff" stroke="#c5cfdd"/><text x="${x}" y="${H-10}" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6878">${i+1}</text></g>`}).join('');
+  const last=rx.E[rx.E.length-1],lbs=rx.E.filter(e=>/‡/.test(e[2])||e===rx.E[0]||e===last).map(e=>`<text x="${ex(e[0])}" y="${ey(e[1])-10}" text-anchor="${e===rx.E[0]?'start':e===last?'end':'middle'}" font-size="12" font-weight="600" fill="#5b6878">${/‡/.test(e[2])?'TS ‡':W<420?'':esc(e[2])}</text>`).join('');
+  esvg.innerHTML=`<path d="${d} L${ex(1)} ${H-22} L${ex(0)} ${H-22}Z" fill="#2f6df60f"/><path d="${d}" fill="none" stroke="#c5cfdd" stroke-width="3"/><path id="eDone" d="${d}" fill="none" stroke="#2f6df6" stroke-width="3.5" stroke-linecap="round"/>${marks}${lbs}<circle id="edot" r="9" fill="#fff" stroke="#2f6df6" stroke-width="4"/>`;
+  const p=$('#eDone');p._len=p.getTotalLength();p.style.strokeDasharray=p._len}
+ const p=$('#eDone');p.style.strokeDashoffset=p._len*(1-t);const dot=$('#edot');dot.setAttribute('cx',ex(t));dot.setAttribute('cy',ey(eAt(t)));
+ esvg.querySelectorAll('.sm').forEach((g,i)=>{const on=i===curStep,c=g.querySelector('circle');c.setAttribute('fill',on?'#2f6df6':'#fff');c.setAttribute('stroke',on?'#2f6df6':'#c5cfdd');g.querySelector('text').setAttribute('fill',on?'#fff':'#5b6878')});
+ curve.setAttribute('aria-valuenow',Math.round(t*100))}
+new ResizeObserver(()=>{eKey=''}).observe(esvg);
+let drag=false;const scrubTo=e=>{const r=curve.getBoundingClientRect();t=cl((e.clientX-r.left-20)/(r.width-40));playing=false};
+curve.addEventListener('pointerdown',e=>{drag=true;curve.setPointerCapture(e.pointerId);scrubTo(e)});
+curve.addEventListener('pointermove',e=>{if(drag)scrubTo(e)});curve.addEventListener('pointerup',()=>drag=false);curve.addEventListener('pointercancel',()=>drag=false);
+curve.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();t=cl(t+(e.key==='ArrowRight'?.02:-.02));playing=false}});
+/* ----- loop ----- */
+function stepIdx(){const si=rx.steps.findIndex(s=>t>=s[0]&&t<s[1]);return si<0?rx.steps.length-1:si}
+function ui(F){const s2=stepIdx();
+ if(s2!==curStep){curStep=s2;$('#nT').textContent=`${s2+1}. ${rx.steps[s2][2]}`;$('#nX').textContent=rx.steps[s2][3];document.querySelectorAll('.steps button').forEach((b,i)=>b.classList.toggle('on',i===s2))}
+ const ts=rx.E.find(e=>/‡/.test(e[2])&&Math.abs(e[0]-t)<.03),chip=$('#chip');chip.classList.toggle('ts',!!ts);chip.textContent=ts?'Transition state ‡':rx.steps[s2][2];
+ const rows=F.m.map(([l,ids])=>[l,measure(F,ids)]);const c=cip(F);if(c!==null)rows.unshift(['Stereocenter',c]);
+ const h=rows.map(r=>`<span>${esc(r[0])}<b>${esc(r[1])}</b></span>`).join('');if(h!==lastRead){$('#read').innerHTML=h;lastRead=h}
+ const pb=$('#play'),lbl=playing?'Pause':t>=1?'Replay':'Play';if(pb.dataset.l!==lbl){pb.dataset.l=lbl;pb.querySelector('span').textContent=lbl;$('#playI').innerHTML=playing?ICON.pause:t>=1?ICON.re:ICON.play}
+ drawE();sync2d()}
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(playing){t+=dt*speed/DUR;if(t>=1){t=1;playing=false}}
+ if(tw){const k=Math.min(1,(now-tw.t0)/650),e=sm(k);for(const x of['th','ph','r'])cs[x]=tw.from[x]+(tw.to[x]-tw.from[x])*e;if(k>=1)tw=null}
+ ui(render());requestAnimationFrame(tick)}
+/* ----- local matcher (used when Claude is unavailable, and as a hint for Claude) ----- */
+function decide(sub,rg){const T={
+  m1:{nuc:['SN2','sn2','Unhindered carbon and a good nucleophile: fast backside attack.'],sb:['SN2','sn2','A primary carbon is open to backside attack, so substitution wins (E2 is minor).'],bulky:['E2','hofmann','A bulky base can’t reach the back of carbon, so it takes a β-H instead. Methyl halides have no β-H and won’t eliminate.'],weak:['Little or no reaction',null,'Primary cations are too unstable for SN1, and water or alcohol is too weak a nucleophile for SN2.']},
+  s2:{nuc:['SN2','sn2','A good nucleophile that is a weak base substitutes with inversion.'],sb:['E2 (major) + SN2 (minor)','e2','A strong base on a secondary carbon mostly eliminates, giving the more substituted (Zaitsev) alkene.'],bulky:['E2 (Hofmann)','hofmann','Bulky bases eliminate and favour the less substituted (Hofmann) alkene.'],weak:['SN1 / E1 (slow)','sn1','In water or alcohol a secondary halide slowly ionizes. Expect a mixture; heat favours E1.']},
+  t3:{nuc:['SN1 (+ some E1)','sn1','A tertiary carbon is too crowded for backside attack, so the halide ionizes first.'],sb:['E2','e2','A strong base on a tertiary carbon eliminates. SN2 is impossible here.'],bulky:['E2','hofmann','Bulky base and a crowded carbon: elimination.'],weak:['SN1 (+ E1 with heat)','e1','A tertiary carbocation forms easily in polar protic solvents, then water or alcohol adds.']}};
+  const[mech,model,why]=T[sub][rg];return{mech,model,why}}
+function classify(q){const s=' '+q.toLowerCase().replace(/[⁻−–]/g,'-').replace(/[₀-₉]/g,c=>'0123456789'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)])+' ';const has=re=>re.test(s);
+ const halide=has(/bromo|chloro|iodo|halide|yl (bromide|chloride|iodide)|[a-z0-9\)](br|cl|i)\b|ch3br|ch3cl|ch3i|tosylate|ots/)&&!has(/\bh(br|cl|i)\b/);
+ const tert=has(/tert|tertiary|t-bu(?!o)|\b(\d)-(bromo|chloro|iodo)-\1-methyl|2-(bromo|chloro|iodo)-2-methyl|\(ch3\)3c(br|cl|i)/);
+ const prim=has(/primary|\bch3(br|cl|i)\b|1-(bromo|chloro|iodo)|bromoethane|chloroethane|bromomethane|ethyl (bromide|chloride)|methyl (bromide|chloride|iodide)/);
+ const bulky=has(/tbuo|t-buo|tert-butoxide|kotbu|lda|dbu/),strongB=bulky||has(/\b(na|k|li)?oh\b|oh-|hydroxide|ethoxide|methoxide|\bnaoet|\bnaome|\boet\b|\bome\b|\bnh2-?\b|amide/),
+  goodNuc=has(/cn-|\bcn\b|nacn|kcn|cyanide|\bi-|iodide|nai|azide|nan3|n3-|\bhs-|thiolate|\brs-|nash/),weak=has(/water|h2o|ethanol|methanol|etoh|meoh|solvolysis/);
+ const yne=has(/yne\b|alkyne|acetylene|≡/);
+ if(has(/lindlar|quinoline|poisoned/))return['lindlar','Matched Lindlar’s catalyst: syn addition of H₂ that stops at the cis alkene.'];
+ if(has(/\bna\b|sodium|\bli\b|lithium/)&&has(/nh3|ammonia/))return['na-nh3','Matched a dissolving metal reduction: alkyne to trans alkene.'];
+ if(has(/hgso4|hg2\+|mercur/))return['hgso4','Matched alkyne hydration with HgSO₄: Markovnikov enol, then the ketone.'];
+ if(has(/r2bh|9-bbn|disiamyl|sia2bh/)||(yne&&has(/bh3|borane|hydroboration/)))return['alkyne-hb','Matched alkyne hydroboration: anti-Markovnikov enol, then the aldehyde.'];
+ if(has(/bh3|borane|hydroboration/))return['hydroboration','Matched hydroboration–oxidation: syn, anti-Markovnikov alcohol.'];
+ if(has(/\bo3\b|ozon/))return yne?['alkyne-o3','Matched alkyne ozonolysis: the triple bond is cut into carboxylic acids.']:['ozonolysis','Matched ozonolysis: the C=C is cut into two C=O groups.'];
+ if(has(/oso4|osmium|nmo|kmno4/))return['syn-diol','Matched syn dihydroxylation: both OH groups on the same face.'];
+ if(has(/mcpba|rco3h|peroxy ?acid|peracid/)&&has(/h3o|h2o|2\)/))return['anti-diol','Matched epoxidation then acid opening: anti dihydroxylation.'];
+ if(has(/mcpba|rco3h|peroxy ?acid|peracid/))return['mcpba','Matched epoxidation with a peroxyacid.'];
+ if(has(/epoxide|oxirane/)&&has(/h3o|h2o|acid/))return['anti-diol','Matched acid-catalyzed epoxide opening: trans diol.'];
+ if(has(/hν|\bhv\b|light|\buv\b/)&&has(/br2|bromine|cl2/))return['rad-br','Matched radical halogenation: Br goes to the most substituted carbon.'];
+ if(has(/br2|bromine|cl2/)&&has(/h2o|water/))return['halohydrin','Matched halohydrin formation: anti addition of Br and OH.'];
+ if(has(/br2|cl2|\bbromine\b/))return['br2','Matched halogen addition: anti addition through a bromonium ion.'];
+ if(has(/nanh2|amide/)&&has(/mei|ch3i|methyl iodide|ch3br|alkyl halide/))return['alkylation','Matched acetylide alkylation: an SN2 that adds a carbon.'];
+ if(has(/nanh2/)&&has(/dibrom|dichlor|dihal/))return['dbl-e2','Matched a double elimination to an alkyne.'];
+ if(has(/\bh2\b|hydrogenation/)&&has(/pt|pd|\bni\b|catalyst/))return yne?['alkyne-h2','Matched full hydrogenation of an alkyne.']:['h2-alkene','Matched catalytic hydrogenation: syn addition of H₂.'];
+ if(has(/roor|peroxide/)&&has(/\bhbr\b/))return['hbr-roor','Matched HBr with peroxides: radical, anti-Markovnikov.'];
+ if(has(/\bh(br|cl|i)\b/)&&has(/ol\b|alcohol/)&&!has(/ene\b/))return['alc-hbr','Matched an alcohol + HX: the OH is protonated and replaced.'];
+ if(has(/h2so4|h3po4|tsoh|acid/)&&has(/ol\b|alcohol/)&&!has(/ene\b/))return['e1','Matched acid with an alcohol: E1 dehydration.'];
+ if(has(/h3o|h2so4|acid/)&&has(/ene\b|alkene/))return['acid-hydration','Matched acid-catalyzed hydration: Markovnikov alcohol.'];
+ if(has(/\bh(br|cl|i)\b/)&&has(/ene\b|alkene|propylene|ethylene|styrene/))return['markovnikov','Matched alkene + HX: electrophilic addition. The model uses propene + HBr.'];
+ if(halide){const sub=tert?'t3':prim?'m1':'s2',rg=bulky?'bulky':strongB?'sb':goodNuc?'nuc':weak?'weak':null;
+  if(!rg)return['sn2','Matched an alkyl halide but no reagent. Showing SN2; add a reagent like NaOH, NaCN or H₂O for a better match.'];
+  const v=decide(sub,rg);if(!v.model)return[null,v.mech+': '+v.why];return[v.model,`Expected: ${v.mech}. ${v.why}`]}
+ const kw=RX.map(r=>[r,r.keys.filter(k=>s.includes(k)).length]).sort((a,b)=>b[1]-a[1]);if(kw[0][1])return[kw[0][0].id,'Closest match: '+kw[0][0].name+'.'];return[null,null]}
+function verdict(){const v=decide($('#sub').value,$('#rg').value);$('#verdict').innerHTML=`<b>${esc(v.mech)}</b><p>${esc(v.why)}</p>`+(v.model?`<button class="btn" type="button" id="watchB">Watch ${esc(byId[v.model].short)} in 3D</button>`:'');
+ const w=$('#watchB');if(w)w.onclick=()=>{loadRxId(v.model,true);scrollTo({top:0,behavior:RM?'auto':'smooth'})}}
+$('#sub').onchange=verdict;$('#rg').onchange=verdict;verdict();
+/* ----- SN/E chart ----- */
+const GCOLS=[['Strong base, weak nucleophile','DBU, DBN, LDA, Et₃N, t-BuOK'],['Strong base, strong nucleophile','HO⁻, EtO⁻, RO⁻, NH₂⁻, HC≡C⁻'],['Weak base, strong nucleophile','I⁻, Cl⁻, Br⁻, HS⁻, RS⁻, CN⁻, N₃⁻, CH₃CO₂⁻, NH₃'],['Weak base, weak nucleophile','H₂O, MeOH, EtOH, t-BuOH']];
+const GROWS=[['1°',[[['E2','E',1,'hofmann',0]],[['E2','E',1,'e2'],['SN2','SN',3,'sn2']],[['SN2','SN',1,'sn2']],[['No reaction','X',1]]]],
+ ['2°',[[['E2','E',1,'hofmann',0]],[['E2','E',3,'e2'],['SN2','SN',1,'sn2']],[['SN2','SN',1,'sn2']],[['SN1','SN',1,'sn1'],['E1','E',1,'e1']]]],
+ ['3°',[[['E2','E',1,'hofmann',0]],[['E2','E',1,'e2']],[['SN1','SN',1,'sn1']],[['SN1','SN',1,'sn1'],['E1','E',1,'e1']]]]];
+$('#gt').innerHTML='<span></span>'+GCOLS.map(c=>`<div class="gh"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('')+GROWS.map(([r,cells])=>`<div class="gr">${r}</div>`+cells.map(cell=>{const mx=Math.max(...cell.map(x=>x[2]));return`<div class="gc">${cell.map(([l,k,w,id,f])=>k==='X'?`<span class="mc X">✕<small>${l}</small></span>`:`<button type="button" class="mc ${k}${w<mx?' minor':''}" style="--w:${w}" data-g="${id}" data-gf="${f??''}" aria-label="${l} on a ${r} carbon: watch in 3D">${l}${w<mx?'<small>minor</small>':''}</button>`).join('')}</div>`}).join('')).join('');
+$('#gt').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;loadRxId(b.dataset.g,true);if(b.dataset.gf!=='')setFace(+b.dataset.gf);scrollTo({top:0,behavior:RM?'auto':'smooth'})});
+/* ----- Ask Claude ----- */
+let sample=null,imgOK=false,busy=false,ctrl=null,img=null;const hist=[];
+const log=$('#log');
+function bubble(cls,text,imgUrl){const d=document.createElement('div');d.className='msg '+cls;if(imgUrl){const im=document.createElement('img');im.src=imgUrl;im.alt='Your screenshot';d.appendChild(im)}
+ const s=document.createElement('span');s.textContent=text;d.appendChild(s);log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function note(d,text){const a=document.createElement('span');a.className='act';a.textContent=text;d.appendChild(a);log.scrollTop=log.scrollHeight}
+function sugRender(){const list=[...(SUGS[rx.id]||[]),...SUGS._].slice(0,4);$('#sugs').innerHTML=list.map(s=>`<button type="button">${esc(s)}</button>`).join('')}
+$('#sugs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#ta').value=b.textContent;ask()}});
+const ta=$('#ta');ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(160,ta.scrollHeight)+'px'});
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+$('#comp').addEventListener('submit',e=>{e.preventDefault();ask()});
+function setImg(f){if(!f||!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){if(f)bubble('ai err','That file isn’t an image I can read. Use PNG, JPG, WebP or GIF.');return}
+ if(f.size>8e6){bubble('ai err','That image is over 8 MB. Crop it to just the reaction and try again.');return}
+ if(img)URL.revokeObjectURL(img.url);img={blob:f,url:URL.createObjectURL(f),name:f.name||'Pasted screenshot'};$('#thumbImg').src=img.url;$('#thumbName').textContent=img.name;$('#thumb').hidden=false}
+$('#attach').onclick=()=>$('#file').click();$('#file').onchange=e=>{setImg(e.target.files[0]);e.target.value=''};
+$('#thumbX').onclick=()=>{if(img)URL.revokeObjectURL(img.url);img=null;$('#thumb').hidden=true};
+const comp=$('#comp');comp.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setImg(it.getAsFile())}});
+['dragenter','dragover'].forEach(k=>comp.addEventListener(k,e=>{e.preventDefault();comp.classList.add('drag')}));
+['dragleave','drop'].forEach(k=>comp.addEventListener(k,e=>{e.preventDefault();comp.classList.remove('drag')}));
+comp.addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f)setImg(f)});
+const LIB=()=>CHAPTERS.map(([ch,ids])=>ids.map(id=>`- ${id}: ${byId[id].name} | ${byId[id].eq.replace(/<[^>]+>/g,'')} | chapter: ${ch} | steps: ${byId[id].steps.map((s,i)=>(i+1)+'. '+s[2]).join('; ')} | views: ${byId[id].views.map(v=>v[0]).join(', ')}`).join('\n')).join('\n');
+function context(){const s=rx.steps[stepIdx()];return`You are a patient organic chemistry tutor inside "Reaction lab", a 3D mechanism viewer used by college students studying on their own.
+The student is currently viewing: ${rx.name} (${rx.eq.replace(/<[^>]+>/g,'')}), at step ${stepIdx()+1} of ${rx.steps.length}: "${s[2]}" — ${s[3]}
+All steps of this reaction: ${rx.steps.map((x,i)=>(i+1)+'. '+x[2]+': '+x[3]).join(' ')}
+3D library (only these can be animated):
+${LIB()}
+Rules:
+- Answer in plain text, no Markdown headings or tables. Keep it short: 2 to 6 sentences unless they ask for more. Use Unicode for charges and subscripts (OH⁻, H₂O).
+- If they give a reaction (typed or in an image), identify the reactants, reagents and conditions, name the mechanism and the major product, then call load_reaction with the closest library id. If nothing in the library fits, say clearly that it can’t be animated yet, explain it in words, and load the closest related model only if it genuinely helps.
+- When explaining a specific stage, call go_to_step so the model shows it; use set_view when a view makes the point (e.g. Newman for anti-periplanar).
+- If an image is unreadable or not chemistry, say so and ask for a clearer crop.
+- Be accurate. If you are unsure, say what you are unsure about.`}
+const tools=[
+ {name:'load_reaction',description:'Load a reaction from the 3D library into the viewer and start the animation.',inputSchema:{type:'object',properties:{id:{type:'string',enum:RX.map(r=>r.id)}},required:['id']},
+  execute:({id})=>{if(!byId[id])throw new Error('Unknown id');loadRxId(id,true);return{ok:true,loaded:byId[id].name,steps:byId[id].steps.map(s=>s[2])}}},
+ {name:'go_to_step',description:'Jump the current reaction to a step (1-based) and play it.',inputSchema:{type:'object',properties:{step:{type:'integer',minimum:1}},required:['step']},
+  execute:({step})=>{goStep((step|0)-1);return{ok:true,step:stepIdx()+1,title:rx.steps[stepIdx()][2]}}},
+ {name:'set_view',description:'Rotate the camera to one of the current reaction’s named views.',inputSchema:{type:'object',properties:{view:{type:'string'}},required:['view']},
+  execute:({view})=>{const v=rx.views.find(x=>x[0].toLowerCase().includes(String(view).toLowerCase().split(' ')[0]));if(!v)throw new Error('Views: '+rx.views.map(x=>x[0]).join(', '));setView(v[1]);return{ok:true,view:v[0]}}},
+ {name:'set_overlays',description:'Show or hide electron arrows and orbitals.',inputSchema:{type:'object',properties:{arrows:{type:'boolean'},orbitals:{type:'boolean'}}},
+  execute:({arrows,orbitals})=>{if(typeof arrows==='boolean'){show.arr=arrows;$('#tArr').setAttribute('aria-pressed',arrows)}if(typeof orbitals==='boolean'){show.orb=orbitals;$('#tOrb').setAttribute('aria-pressed',orbitals)}return{ok:true}}}];
+async function ask(){const q=ta.value.trim();if(busy||(!q&&!img))return;const myImg=img;ta.value='';ta.style.height='';img=null;$('#thumb').hidden=true;
+ bubble('me',q||'(screenshot)',myImg&&myImg.url);
+ if(!sample){const[id,why]=classify(q||'');if(id){loadRxId(id,true);const d=bubble('ai',why||'');note(d,'Loaded '+byId[id].name)}
+  else bubble('ai',(why?why+' ':'')+(myImg?'Reading screenshots and answering questions needs Claude, which works when this page is open on claude.ai while you’re signed in.':'I can only match reactions by name here. To ask questions, open this page on claude.ai while signed in.'));return}
+ busy=true;$('#send').disabled=true;const d=bubble('ai wait','Thinking…');const span=d.querySelector('span');const acts=[];
+ const wrapped=tools.map(tl=>({...tl,execute:inp=>{const r=tl.execute(inp||{});acts.push(tl.name==='load_reaction'?'Loaded '+r.loaded:tl.name==='go_to_step'?'Showing step '+r.step+': '+r.title:tl.name==='set_view'?'View: '+r.view:'Updated overlays');return r}}));
+ const userTurn=(q||'Here is a screenshot of a reaction. What is it, what is the mechanism, and what is the major product?')+(myImg?'\n[Screenshot attached]':'');
+ const msgs=[...hist.slice(-10),{role:'user',content:userTurn}];msgs[0]={role:'user',content:context()+'\n\n---\nStudent: '+msgs[0].content};
+ ctrl=new AbortController();
+ try{const opts={signal:ctrl.signal,tools:wrapped,modelTier:'default',cache:false,onText:({text})=>{d.classList.remove('wait');span.textContent=text;log.scrollTop=log.scrollHeight}};
+  if(myImg&&imgOK)opts.images=[myImg.blob];
+  const r=await sample(msgs,opts);d.classList.remove('wait');span.textContent=r.text||'(no answer)';acts.forEach(a=>note(d,a));
+  hist.push({role:'user',content:userTurn},{role:'assistant',content:r.text||''})}
+ catch(e){d.classList.remove('wait');d.classList.add('err');
+  span.textContent=e&&e.code==='rate_limited'?'Too many questions at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Claude isn’t available on this page for your account.':'Something went wrong getting an answer. Try again.';
+  if(e&&e.text){span.textContent=e.text+'\n\n'+span.textContent}}
+ busy=false;$('#send').disabled=false}
+function greet(){bubble('ai',sample?'Hi! Ask me anything about the reaction on screen, type a reaction you want to see, or paste a screenshot of one from your notes.':'Type a reaction name and I’ll load the closest 3D model. Questions and screenshots need Claude, which works when this page is open on claude.ai while you’re signed in.')}
+(async()=>{const use=window.claude&&window.claude.use;if(use){try{sample=await window.claude.use('sample')}catch(e){sample=null}}
+ if(sample){try{const l=await sample.limits();imgOK=!!(l&&l.images)}catch(e){imgOK=false}}
+ $('#attach').hidden=!(sample&&imgOK);$('#askNote').textContent=sample?(imgOK?'Answers use your claude.ai account. Paste or drop a screenshot here too.':'Answers use your claude.ai account.'):'Running without Claude: reaction names only.';greet()})();
+/* ---------- 2D arrow-pushing view ---------- */
+const MECH={"sn2":[{"s":0,"cap":"Nu⁻ attacks from the back (CN⁻ shown)","atoms":[[12,0,"N",0,0,0,0],[42,0,"C",-1,0,0,0],[100,22.5,"C",0,0,3,0],[126,7.5,"C",0,0,1,0],[126,-22.5,"Br",0,0,0,0],[152,22.5,"C",0,0,2,0],[177.9,7.5,"C",0,0,3,0]],"bonds":[[0,1,3,0],[3,2,1,1],[3,4,1,0],[3,5,1,0],[5,6,1,0]],"ar":[[1,3,0,1],[[3,4],4,0,1]],"plus":[76],"w":181.942},{"s":4,"cap":"Inversion: (R) → (S)","atoms":[[4,37.5,"C",0,0,3,0],[30,22.5,"C",0,0,1,0],[30,-7.5,"C",0,0,0,0],[30,-37.5,"N",0,0,0,0],[56,37.5,"C",0,0,2,0],[81.9,22.5,"C",0,0,3,0],[145.9,0,"Br",-1,0,0,0]],"bonds":[[1,0,1,6],[1,2,1,0],[2,3,3,0],[1,4,1,0],[4,5,1,0]],"ar":[],"plus":[105.94200000000001],"w":165.942}],"sn1":[{"s":0,"cap":"Ionization (slow)","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[66.9,-26,"C",0,0,3,0],[96.9,26,"C",0,0,2,0],[126.9,26,"C",0,0,3,0],[107.9,-15,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[5,6,1,0],[3,7,1,0]],"ar":[[[3,7],7,0,1]],"plus":[],"w":130.942},{"s":2,"cap":"Water attacks either face","atoms":[[4,43.2,"C",0,0,3,0],[24.8,21.6,"C",0,0,2,0],[53.9,28.8,"C",0,0,2,0],[74.7,7.2,"C",1,0,0,0],[103.8,14.4,"C",0,0,3,0],[66.4,-21.6,"C",0,0,2,0],[87.2,-43.2,"C",0,0,3,0],[173.8,0,"O",0,0,2,0],[259.8,0,"Br",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[5,6,1,0]],"ar":[[7,3,0,1]],"plus":[127.84672422810274,219.84672422810274],"w":279.84672422810274},{"s":3,"cap":"Deprotonation","atoms":[[4,-52.9,"C",0,0,3,0],[31.4,-40.7,"C",0,0,2,0],[34.6,-10.9,"C",0,0,2,0],[62.1,1.2,"C",0,0,0,0],[74.2,-26.2,"C",0,0,3,0],[49.9,28.7,"C",0,0,2,0],[67.6,52.9,"C",0,0,3,0],[89.5,13.4,"O",1,0,1,0],[113.7,-4.3,"H",0,0,0,0],[191.7,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[5,6,1,0],[3,7,1,0],[7,8,1,0]],"ar":[[9,8,0,1],[[7,8],7,0,1]],"plus":[145.73937049805826],"w":217.7393704980583},{"s":4,"cap":"Racemic alcohol","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[66.9,-26,"C",0,0,3,0],[107.9,-15,"O",0,0,1,0],[96.9,26,"C",0,0,2,0],[126.9,26,"C",0,0,3,0],[207.9,0,"O",1,0,3,0],[301.9,0,"Br",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0],[6,7,1,0]],"ar":[],"plus":[153.924,261.924],"w":321.924}],"e2":[{"s":0,"cap":"H and Br anti-periplanar, one step","atoms":[[34,0,"O",-1,0,1,0],[154,-39.3,"C",0,0,3,0],[148.3,-9.8,"C",0,0,1,0],[120,0,"H",0,0,0,0],[171,9.8,"C",0,0,1,0],[165.4,39.3,"C",0,0,3,0],[199.4,0,"Br",0,0,0,0]],"bonds":[[1,2,1,0],[2,3,1,0],[2,4,1,0],[4,5,1,0],[4,6,1,0]],"ar":[[0,3,0,1],[[2,3],[2,4],0,1],[[4,6],6,0,1]],"plus":[88],"w":211.3728507976502},{"s":2,"cap":"trans-2-Butene (Zaitsev)","atoms":[[4,26,"C",0,0,3,0],[19,0,"C",0,0,1,0],[49,0,"C",0,0,1,0],[64,-26,"C",0,0,3,0],[134,0,"O",0,0,2,0],[220,0,"Br",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0]],"ar":[],"plus":[88,180],"w":240}],"hofmann":[{"s":0,"cap":"Bulky base takes a CH₃ hydrogen","atoms":[[34,-30,"C",0,0,3,0],[34,0,"C",0,0,0,0],[34,30,"C",0,0,3,0],[4,0,"C",0,0,3,0],[64,0,"O",-1,0,0,0],[136,-3,"H",0,0,0,0],[159.2,-22.1,"C",0,0,2,0],[187.3,-11.6,"C",0,0,0,0],[197.8,-39.7,"C",0,0,3,0],[215.3,-1.1,"Br",0,0,0,0],[176.7,16.5,"C",0,0,2,0],[195.8,39.7,"C",0,0,3,0]],"bonds":[[0,1,1,0],[1,2,1,0],[1,3,1,0],[1,4,1,0],[5,6,1,0],[6,7,1,0],[7,8,1,0],[7,9,1,0],[7,10,1,0],[10,11,1,0]],"ar":[[4,5,0,1],[[6,5],[6,7],0,1],[[7,9],9,0,1]],"plus":[103.9986799814797],"w":227.34548446310635},{"s":2,"cap":"Hofmann product (EtO⁻ gives 2-methyl-2-butene)","atoms":[[4,30,"C",0,0,2,0],[30,15,"C",0,0,0,0],[56,30,"C",0,0,3,0],[30,-15,"C",0,0,2,0],[56,-30,"C",0,0,3,0],[115,15,"C",0,0,3,0],[141,0,"C",0,0,0,0],[166.9,-15,"C",0,0,3,0],[156,26,"C",0,0,3,0],[126,-26,"O",0,0,1,0],[230.9,0,"Br",-1,0,0,0]],"bonds":[[0,1,2,0],[1,2,1,0],[1,3,1,0],[3,4,1,0],[5,6,1,0],[6,7,1,0],[6,8,1,0],[6,9,1,0]],"ar":[],"plus":[79.962,190.94400000000002],"w":250.94400000000002}],"e1":[{"s":0,"cap":"Protonate the OH","atoms":[[4,-14,"C",0,0,3,0],[33.6,-18.7,"C",0,0,2,0],[52.5,4.7,"C",0,0,2,0],[82.1,0,"C",0,0,0,0],[77.5,-29.6,"C",0,0,3,0],[86.8,29.6,"C",0,0,3,0],[111.8,-4.7,"O",0,0,1,0],[189.8,0,"H",0,0,0,0],[219.8,0,"O",1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0],[7,8,1,0]],"ar":[[6,7,0,1],[[7,8],8,0,1]],"plus":[157.76413803713052],"w":253.76347802987038},{"s":1,"cap":"Water leaves (slow)","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[66.9,-26,"C",0,0,3,0],[96.9,26,"C",0,0,3,0],[107.9,-15,"O",1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0]],"ar":[[[3,6],6,0,1]],"plus":[],"w":141.924},{"s":3,"cap":"Water removes a β-H","atoms":[[56.7,51.7,"C",0,0,3,0],[39.1,27.4,"C",0,0,2,0],[51.4,0,"C",0,0,1,0],[81.2,-3,"H",0,0,0,0],[33.8,-24.3,"C",1,0,0,0],[46.1,-51.7,"C",0,0,3,0],[4,-21.3,"C",0,0,3,0],[159.2,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[2,4,1,0],[4,5,1,0],[4,6,1,0]],"ar":[[7,3,0,1],[[2,3],[2,4],0,1]],"plus":[113.24688430949891],"w":185.2468843094989},{"s":4,"cap":"Zaitsev alkene","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,2,0],[56,22.5,"C",0,0,1,0],[81.9,7.5,"C",0,0,0,0],[107.9,22.5,"C",0,0,3,0],[81.9,-22.5,"C",0,0,3,0],[185.9,0,"O",1,0,3,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,2,0],[3,4,1,0],[3,5,1,0]],"ar":[],"plus":[131.924],"w":219.92399999999998}],"alc-hbr":[{"s":0,"cap":"Protonate the OH","atoms":[[4,-14,"C",0,0,3,0],[33.6,-18.7,"C",0,0,2,0],[52.5,4.7,"C",0,0,2,0],[82.1,0,"C",0,0,0,0],[77.5,-29.6,"C",0,0,3,0],[86.8,29.6,"C",0,0,3,0],[111.8,-4.7,"O",0,0,1,0],[189.8,0,"H",0,0,0,0],[219.8,0,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0],[7,8,1,0]],"ar":[[6,7,0,1],[[7,8],8,0,1]],"plus":[157.76413803713052],"w":231.76347802987038},{"s":1,"cap":"Water leaves (slow)","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[66.9,-26,"C",0,0,3,0],[96.9,26,"C",0,0,3,0],[107.9,-15,"O",1,0,2,0],[201.9,0,"Br",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0]],"ar":[[[3,6],6,0,1]],"plus":[161.924],"w":221.92399999999998},{"s":3,"cap":"Br⁻ attacks the cation","atoms":[[4,11.9,"C",0,0,3,0],[31.5,0,"C",0,0,2,0],[55.6,17.9,"C",0,0,2,0],[83.1,6,"C",1,0,0,0],[107.2,23.8,"C",0,0,3,0],[86.6,-23.8,"C",0,0,3,0],[171.2,0,"Br",-1,0,0,0],[257.2,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0]],"ar":[[6,3,0,1]],"plus":[131.2380065733505,211.2380065733505],"w":283.2380065733505},{"s":4,"cap":"Alkyl bromide","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[66.9,-26,"C",0,0,3,0],[96.9,26,"C",0,0,3,0],[107.9,-15,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0]],"ar":[],"plus":[],"w":119.924}],"rad-br":[{"s":0,"cap":"hν: homolysis","atoms":[[12,7.5,"Br",0,0,0,0],[38,-7.5,"Br",0,0,0,0]],"bonds":[[0,1,1,0]],"ar":[[[0,1],0,1,1],[[0,1],1,1,-1]],"plus":[],"w":49.97999999999999},{"s":1,"cap":"Br• takes the tertiary H","atoms":[[4,39.1,"C",0,0,3,0],[18.9,13.1,"C",0,0,2,0],[48.9,13,"C",0,0,2,0],[63.8,-13.1,"C",0,0,0,0],[37.8,-28,"C",0,0,3,0],[78.7,-39.1,"C",0,0,3,0],[89.9,1.8,"H",0,0,0,0],[153.9,0,"Br",0,1,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0]],"ar":[[7,[6,7],1,1],[[3,6],[6,7],1,1],[[3,6],3,1,-1]],"plus":[121.85637176625167],"w":165.85637176625167},{"s":3,"cap":"Radical takes Br from Br₂","atoms":[[4,11.9,"C",0,0,3,0],[31.5,0,"C",0,0,2,0],[55.6,17.9,"C",0,0,2,0],[83.1,6,"C",0,1,0,0],[107.2,23.8,"C",0,0,3,0],[86.6,-23.8,"C",0,0,3,0],[163.2,0,"Br",0,0,0,0],[193.2,0,"Br",0,0,0,0],[271.2,0,"Br",0,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[6,7,1,0]],"ar":[[3,[3,6],1,1],[[6,7],[3,6],1,1],[[6,7],7,1,-1]],"plus":[131.2380065733505,225.23734656609034],"w":297.2373465660903},{"s":4,"cap":"Product + Br• (chain continues)","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[66.9,-26,"C",0,0,3,0],[96.9,26,"C",0,0,3,0],[107.9,-15,"Br",0,0,0,0],[171.9,0,"Br",0,1,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,1,0],[3,6,1,0]],"ar":[],"plus":[139.924],"w":183.924}],"markovnikov":[{"s":0,"cap":"π bond takes H⁺ (slow)","atoms":[[4,0,"C",0,0,3,0],[32.3,-9.8,"C",0,0,1,0],[55,9.8,"C",0,0,2,0],[111,0,"H",0,0,0,0],[141,0,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[3,4,1,0]],"ar":[[[2,1],3,0,1],[[3,4],4,0,1]],"plus":[79.02566436111198],"w":153.0250043538518},{"s":2,"cap":"Br⁻ attacks the 2° cation","atoms":[[4,-26,"C",0,0,3,0],[19,0,"C",1,0,1,0],[4,26,"C",0,0,3,0],[93,0,"Br",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0]],"ar":[[3,1,0,1]],"plus":[53.00173209999616],"w":113.00173209999616},{"s":4,"cap":"Markovnikov product","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,1,0],[56,22.5,"C",0,0,3,0],[30,-22.5,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[1,3,1,0]],"ar":[],"plus":[],"w":59.962}],"hbr-roor":[{"s":0,"cap":"Initiation: ROOR splits","atoms":[[4,7.5,"C",0,0,3,0],[30,-7.5,"O",0,0,0,0],[56,7.5,"O",0,0,0,0],[81.9,-7.5,"O",0,0,0,0],[107.9,7.5,"C",0,0,3,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0]],"ar":[[[2,3],2,1,1],[[2,3],3,1,-1]],"plus":[],"w":111.924},{"s":0,"cap":"RO• makes Br•","atoms":[[4,0,"C",0,0,3,0],[34,0,"O",0,1,0,0],[98,0,"H",0,0,0,0],[128,0,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[2,3,1,0]],"ar":[[1,[1,2],1,1],[[2,3],[1,2],1,1],[[2,3],3,1,-1]],"plus":[65.99933999273983],"w":139.99867998547967},{"s":1,"cap":"Br• adds to C1","atoms":[[4,8.3,"C",0,0,3,0],[29,-8.3,"C",0,0,1,0],[55.9,5,"C",0,0,2,0],[111.9,0,"Br",0,1,0,0]],"bonds":[[0,1,1,0],[1,2,2,0]],"ar":[[3,[3,2],1,1],[[2,1],[3,2],1,1],[[2,1],1,1,-1]],"plus":[79.85541402454781],"w":123.85541402454783},{"s":2,"cap":"2° radical takes H","atoms":[[72,-26,"C",0,0,3,0],[57,0,"C",0,1,1,0],[27,0,"C",0,0,2,0],[12,26,"Br",0,0,0,0],[128,0,"H",0,0,0,0],[158,0,"Br",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[4,5,1,0]],"ar":[[1,[1,4],1,1],[[4,5],[1,4],1,1],[[4,5],5,1,-1]],"plus":[96.00082400886365],"w":170.00016400160348},{"s":3,"cap":"anti-Markovnikov","atoms":[[4,7.5,"C",0,0,3,0],[30,-7.5,"C",0,0,2,0],[56,7.5,"C",0,0,2,0],[81.9,-7.5,"Br",0,0,0,0],[145.9,0,"Br",0,1,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0]],"ar":[],"plus":[113.94200000000001],"w":157.942}],"acid-hydration":[{"s":0,"cap":"Protonation (slow)","atoms":[[4,36.3,"C",0,0,3,0],[6.5,6.4,"C",0,0,2,0],[33.6,-6.4,"C",0,0,0,0],[36.1,-36.3,"C",0,0,3,0],[58.3,10.7,"C",0,0,2,0],[114.3,0,"H",0,0,0,0],[144.3,0,"O",1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[2,4,2,0],[5,6,1,0]],"ar":[[[4,2],5,0,1],[[5,6],6,0,1]],"plus":[82.25250834459248],"w":178.25184833733232},{"s":3,"cap":"Water attacks the 3° cation","atoms":[[4,-7.5,"C",0,0,3,0],[30,-22.5,"C",0,0,2,0],[56,-7.5,"C",1,0,0,0],[81.9,-22.5,"C",0,0,3,0],[56,22.5,"C",0,0,3,0],[151.9,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[2,4,1,0]],"ar":[[5,2,0,1]],"plus":[105.94200000000001],"w":177.942},{"s":4,"cap":"Deprotonation","atoms":[[4,34.5,"C",0,0,3,0],[8,4.7,"C",0,0,2,0],[35.7,-6.7,"C",0,0,0,0],[47.1,21,"C",0,0,3,0],[24.3,-34.5,"C",0,0,3,0],[63.4,-18.2,"O",1,0,1,0],[87.2,0.1,"H",0,0,0,0],[165.2,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[2,4,1,0],[2,5,1,0],[5,6,1,0]],"ar":[[7,6,0,1],[[5,6],5,0,1]],"plus":[119.20226865673621],"w":191.2022686567362},{"s":5,"cap":"Markovnikov alcohol","atoms":[[4,0,"C",0,0,3,0],[30,-15,"C",0,0,2,0],[56,0,"C",0,0,0,0],[41,26,"C",0,0,3,0],[71,-26,"C",0,0,3,0],[81.9,15,"O",0,0,1,0],[181.9,0,"O",1,0,3,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[2,4,1,0],[2,5,1,0]],"ar":[],"plus":[127.94200000000001],"w":215.942}],"hydroboration":[{"s":0,"cap":"Four-center, syn addition","atoms":[[73.3,29.3,"C",0,0,3,0],[49.6,10.9,"C",0,0,0,0],[50.6,-19.1,"C",0,0,1,0],[22.4,-29.3,"C",0,0,2,0],[4,-5.6,"C",0,0,2,0],[20.8,19.2,"C",0,0,2,0],[143.3,0,"B",0,0,2,0],[173.3,0,"H",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,1,1,0],[6,7,1,0]],"ar":[[[1,2],6,0,1],[[6,7],1,0,1]],"plus":[97.31011818718326],"w":185.3094581799231},{"s":2,"cap":"HOO⁻ adds to B","atoms":[[35.1,-38.8,"C",0,0,3,0],[30.6,-9.1,"C",0,0,1,0],[4,4.7,"C",0,0,2,0],[8.9,34.3,"C",0,0,2,0],[38.6,38.8,"C",0,0,2,0],[52,11.9,"C",0,0,1,0],[81.6,7,"B",0,0,2,0],[167.6,0,"O",-1,0,0,0],[197.6,0,"O",0,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,0],[5,1,1,0],[7,8,1,0]],"ar":[[7,6,0,1]],"plus":[127.59515438972412],"w":223.59449438246395},{"s":3,"cap":"C moves from B to O","atoms":[[80.2,-39.7,"C",0,0,3,0],[50.2,-39.7,"C",0,0,1,0],[32.5,-63.9,"C",0,0,2,0],[4,-54.7,"C",0,0,2,0],[4,-24.7,"C",0,0,2,0],[32.5,-15.4,"C",0,0,1,0],[41.8,13.1,"B",-1,0,2,0],[21.7,35.4,"O",0,0,0,0],[31,63.9,"O",0,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,0],[6,7,1,0],[7,8,1,0],[5,1,1,0]],"ar":[[[5,6],[5,7],0,1],[[7,8],8,0,1]],"plus":[],"w":84.166},{"s":4,"cap":"trans product (after hydrolysis), racemic","atoms":[[80.2,-14.3,"C",0,0,3,0],[50.2,-14.3,"C",0,0,1,0],[32.5,-38.5,"C",0,0,2,0],[4,-29.3,"C",0,0,2,0],[4,0.7,"C",0,0,2,0],[32.5,10,"C",0,0,1,0],[41.8,38.5,"O",0,0,1,0]],"bonds":[[1,0,1,1],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,6],[5,1,1,0]],"ar":[],"plus":[],"w":84.166}],"h2-alkene":[{"s":0,"cap":"Both bind to the Pt surface","atoms":[[80.2,14.3,"C",0,0,3,0],[50.2,14.3,"C",0,0,0,0],[32.5,-10,"C",0,0,0,0],[41.8,-38.5,"C",0,0,3,0],[4,-0.7,"C",0,0,2,0],[4,29.3,"C",0,0,2,0],[32.5,38.5,"C",0,0,2,0],[136.2,-15,"H",0,0,0,0],[136.2,15,"H",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0],[2,4,1,0],[4,5,1,0],[5,6,1,0],[6,1,1,0],[7,8,1,0]],"ar":[],"plus":[104.166],"w":148.166},{"s":3,"cap":"Syn addition: cis (meso)","atoms":[[80.2,-14.3,"C",0,0,3,0],[50.2,-14.3,"C",0,0,1,0],[32.5,-38.5,"C",0,0,2,0],[4,-29.3,"C",0,0,2,0],[4,0.7,"C",0,0,2,0],[32.5,10,"C",0,0,1,0],[41.8,38.5,"C",0,0,3,0]],"bonds":[[1,0,1,6],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,6],[5,1,1,0]],"ar":[],"plus":[],"w":84.166}],"br2":[{"s":0,"cap":"π bond attacks Br₂","atoms":[[50.2,15,"C",0,0,1,0],[50.2,-15,"C",0,0,1,0],[21.6,-24.3,"C",0,0,2,0],[4,0,"C",0,0,2,0],[21.6,24.3,"C",0,0,2,0],[106.2,0,"Br",0,0,0,0],[136.2,0,"Br",0,0,0,0]],"bonds":[[0,1,2,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,0,1,0],[5,6,1,0]],"ar":[[[0,1],5,0,1],[[5,6],6,0,1]],"plus":[74.16611588127361],"w":148.16545587401345},{"s":2,"cap":"Backside attack on the bromonium ion","atoms":[[52.4,0.9,"C",0,0,1,0],[57.9,-28.6,"Br",1,0,0,0],[29.6,-18.6,"C",0,0,1,0],[4,-3,"C",0,0,2,0],[10.9,26.2,"C",0,0,2,0],[40.8,28.6,"C",0,0,2,0],[137.9,0,"Br",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[2,0,1,0],[5,0,1,0]],"ar":[[6,0,0,1],[[0,1],1,0,1]],"plus":[97.92189090276418],"w":157.92189090276418},{"s":4,"cap":"anti addition, racemic","atoms":[[80.2,-14.3,"Br",0,0,0,0],[50.2,-14.3,"C",0,0,1,0],[32.5,-38.5,"C",0,0,2,0],[4,-29.3,"C",0,0,2,0],[4,0.7,"C",0,0,2,0],[32.5,10,"C",0,0,1,0],[41.8,38.5,"Br",0,0,0,0]],"bonds":[[1,0,1,1],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,6],[5,1,1,0]],"ar":[],"plus":[],"w":92.166}],"halohydrin":[{"s":0,"cap":"π bond attacks Br₂","atoms":[[50.2,15,"C",0,0,1,0],[50.2,-15,"C",0,0,1,0],[21.6,-24.3,"C",0,0,2,0],[4,0,"C",0,0,2,0],[21.6,24.3,"C",0,0,2,0],[106.2,0,"Br",0,0,0,0],[136.2,0,"Br",0,0,0,0]],"bonds":[[0,1,2,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,0,1,0],[5,6,1,0]],"ar":[[[0,1],5,0,1],[[5,6],6,0,1]],"plus":[74.16611588127361],"w":148.16545587401345},{"s":2,"cap":"Water attacks from the back","atoms":[[52.4,0.9,"C",0,0,1,0],[57.9,-28.6,"Br",1,0,0,0],[29.6,-18.6,"C",0,0,1,0],[4,-3,"C",0,0,2,0],[10.9,26.2,"C",0,0,2,0],[40.8,28.6,"C",0,0,2,0],[143.9,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[2,0,1,0],[5,0,1,0]],"ar":[[6,0,0,1],[[0,1],1,0,1]],"plus":[97.92189090276418],"w":169.92189090276418},{"s":4,"cap":"Deprotonation","atoms":[[18.6,-38.8,"Br",0,0,0,0],[24.4,-9.4,"C",0,0,1,0],[4,12.6,"C",0,0,2,0],[18.6,38.8,"C",0,0,2,0],[48,33,"C",0,0,2,0],[51.6,3.2,"C",0,0,1,0],[77.8,-11.4,"O",1,0,1,0],[103.6,4,"H",0,0,0,0],[181.6,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,0],[6,7,1,0],[5,1,1,0]],"ar":[[8,7,0,1],[[6,7],6,0,1]],"plus":[135.58140606285275],"w":207.58140606285275},{"s":5,"cap":"anti addition, racemic","atoms":[[80.2,-14.3,"Br",0,0,0,0],[50.2,-14.3,"C",0,0,1,0],[32.5,-38.5,"C",0,0,2,0],[4,-29.3,"C",0,0,2,0],[4,0.7,"C",0,0,2,0],[32.5,10,"C",0,0,1,0],[41.8,38.5,"O",0,0,1,0],[166.2,0,"O",1,0,3,0]],"bonds":[[1,0,1,1],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,6],[5,1,1,0]],"ar":[],"plus":[112.166],"w":200.166}],"mcpba":[{"s":0,"cap":"One concerted step","atoms":[[45.3,21.3,"C",0,0,1,0],[52.4,-7.9,"C",0,0,1,0],[26.9,-23.6,"C",0,0,2,0],[4,-4.2,"C",0,0,2,0],[15.4,23.6,"C",0,0,2,0],[212.1,-23.3,"C",0,0,3,0],[187.1,-6.7,"C",0,0,0,0],[189.1,23.3,"O",0,0,0,0],[160.3,-20,"O",0,0,0,0],[135.3,-3.3,"O",0,0,0,0],[108.4,-16.6,"H",0,0,0,0]],"bonds":[[0,1,2,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,0,1,0],[5,6,1,0],[6,7,2,0],[6,8,1,0],[8,9,1,0],[9,10,1,0]],"ar":[[[0,1],9,0,1],[[10,9],1,0,1],[7,10,0,1],[[9,8],[8,6],0,1]],"plus":[76.39860066839117],"w":216.1094250820385},{"s":2,"cap":"Epoxide + carboxylic acid","atoms":[[50.2,1.6,"C",0,0,1,0],[62.4,-25.8,"O",0,0,0,0],[32.5,-22.7,"C",0,0,1,0],[4,-13.4,"C",0,0,2,0],[4,16.6,"C",0,0,2,0],[32.5,25.8,"C",0,0,2,0],[118.4,22.5,"C",0,0,3,0],[144.3,7.5,"C",0,0,0,0],[144.3,-22.5,"O",0,0,0,0],[170.3,22.5,"O",0,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[2,0,1,0],[5,0,1,0],[6,7,1,0],[7,8,2,0],[7,9,1,0]],"ar":[],"plus":[94.368],"w":196.32999999999998}],"anti-diol":[{"s":1,"cap":"Protonate the epoxide O","atoms":[[50.2,15,"C",0,0,1,0],[76.1,0,"O",0,0,0,0],[50.2,-15,"C",0,0,1,0],[21.6,-24.3,"C",0,0,2,0],[4,0,"C",0,0,2,0],[21.6,24.3,"C",0,0,2,0],[140.1,0,"H",0,0,0,0],[170.1,0,"O",1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[2,0,1,0],[5,0,1,0],[6,7,1,0]],"ar":[[1,6,0,1],[[6,7],7,0,1]],"plus":[108.14632533944422],"w":204.14566533218405},{"s":2,"cap":"Water attacks from the back","atoms":[[52.4,0.9,"C",0,0,1,0],[57.9,-28.6,"O",1,0,1,0],[29.6,-18.6,"C",0,0,1,0],[4,-3,"C",0,0,2,0],[10.9,26.2,"C",0,0,2,0],[40.8,28.6,"C",0,0,2,0],[157.9,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[2,0,1,0],[5,0,1,0]],"ar":[[6,0,0,1],[[0,1],1,0,1]],"plus":[111.92189090276418],"w":183.92189090276418},{"s":3,"cap":"Deprotonation","atoms":[[26,-38.8,"O",0,0,1,0],[31.8,-9.4,"C",0,0,1,0],[11.4,12.6,"C",0,0,2,0],[26,38.8,"C",0,0,2,0],[55.4,33,"C",0,0,2,0],[59,3.2,"C",0,0,1,0],[85.2,-11.4,"O",1,0,1,0],[111,4,"H",0,0,0,0],[189,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,0],[6,7,1,0],[5,1,1,0]],"ar":[[8,7,0,1],[[6,7],6,0,1]],"plus":[142.97042720181994],"w":214.97042720181994},{"s":4,"cap":"trans diol, racemic","atoms":[[80.2,-14.3,"O",0,0,1,0],[50.2,-14.3,"C",0,0,1,0],[32.5,-38.5,"C",0,0,2,0],[4,-29.3,"C",0,0,2,0],[4,0.7,"C",0,0,2,0],[32.5,10,"C",0,0,1,0],[41.8,38.5,"O",0,0,1,0],[180.2,0,"O",1,0,3,0]],"bonds":[[1,0,1,1],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,6],[5,1,1,0]],"ar":[],"plus":[126.166],"w":214.166}],"syn-diol":[{"s":0,"cap":"Concerted [3+2]: both O on one face","atoms":[[50.2,15,"C",0,0,1,0],[50.2,-15,"C",0,0,1,0],[21.6,-24.3,"C",0,0,2,0],[4,0,"C",0,0,2,0],[21.6,24.3,"C",0,0,2,0],[106.2,0,"O",0,0,0,0],[136.2,0,"Os",0,0,0,0],[166.2,0,"O",0,0,0,0],[136.2,-30,"O",0,0,0,0],[136.2,30,"O",0,0,0,0]],"bonds":[[0,1,2,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,0,1,0],[5,6,2,0],[6,7,2,0],[6,8,2,0],[6,9,2,0]],"ar":[[[0,1],[1,7],0,1],[[7,6],6,0,1],[[6,5],[5,0],0,1]],"plus":[74.16611588127361],"w":178.16652789685787},{"s":3,"cap":"Osmate ester; H₂O hydrolyzes it, NMO re-oxidizes Os","atoms":[[50.2,22.2,"C",0,0,1,0],[78.7,12.9,"O",0,0,0,0],[78.7,-17.1,"Os",0,0,0,0],[84.9,-46.4,"O",0,0,0,0],[108.5,-14,"O",0,0,0,0],[50.2,-26.4,"O",0,0,0,0],[32.5,-2.1,"C",0,0,1,0],[4,7.2,"C",0,0,2,0],[4,37.2,"C",0,0,2,0],[32.5,46.4,"C",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,2,0],[2,4,2,0],[2,5,1,0],[5,6,1,0],[6,7,1,0],[7,8,1,0],[8,9,1,0],[6,0,1,0],[9,0,1,0]],"ar":[],"plus":[],"w":120.53199999999998},{"s":4,"cap":"cis diol (meso)","atoms":[[80.2,-14.3,"O",0,0,1,0],[50.2,-14.3,"C",0,0,1,0],[32.5,-38.5,"C",0,0,2,0],[4,-29.3,"C",0,0,2,0],[4,0.7,"C",0,0,2,0],[32.5,10,"C",0,0,1,0],[41.8,38.5,"O",0,0,1,0]],"bonds":[[1,0,1,1],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,6,1,1],[5,1,1,0]],"ar":[],"plus":[],"w":106.166}],"ozonolysis":[{"s":0,"cap":"1,3-Dipolar cycloaddition","atoms":[[4,7.5,"C",0,0,3,0],[30,-7.5,"C",0,0,1,0],[56,7.5,"C",0,0,2,0],[120,-26,"O",-1,0,0,0],[135,0,"O",1,0,0,0],[120,26,"O",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[3,4,1,0],[4,5,2,0]],"ar":[[3,2,0,1],[[2,1],5,0,1],[[4,5],4,0,1]],"plus":[79.962],"w":154.96026796667053},{"s":1,"cap":"Molozonide falls apart","atoms":[[88.2,0,"C",0,0,3,0],[58.2,0,"C",0,0,1,0],[40.5,-24.3,"O",0,0,0,0],[12,-15,"O",0,0,0,0],[12,15,"O",0,0,0,0],[40.5,24.3,"C",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,1,1,0]],"ar":[[4,[5,4],0,1],[[5,1],[1,2],0,1],[[3,2],3,0,1]],"plus":[],"w":92.166},{"s":2,"cap":"Recombine into the ozonide","atoms":[[35,26,"C",0,0,2,0],[20,0,"O",1,0,0,0],[35,-26,"O",-1,0,0,0],[158,0,"C",0,0,3,0],[129.7,9.8,"C",0,0,1,0],[107,-9.8,"O",0,0,0,0]],"bonds":[[0,1,2,0],[1,2,1,0],[3,4,1,0],[4,5,2,0]],"ar":[[2,4,0,1],[[4,5],[0,5],0,1],[[0,1],1,0,1]],"plus":[75.00173209999616],"w":162.02739646110814},{"s":3,"cap":"DMS takes one O","atoms":[[4,23.6,"C",0,0,3,0],[30.8,10.2,"C",0,0,1,0],[57.5,23.9,"O",0,0,0,0],[78.8,2.9,"O",0,0,0,0],[65.4,-23.9,"C",0,0,2,0],[35.7,-19.4,"O",0,0,0,0],[157.8,26,"C",0,0,3,0],[142.8,0,"S",0,0,0,0],[157.8,-26,"C",0,0,3,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[5,1,1,0],[6,7,1,0],[7,8,1,0]],"ar":[[7,3,0,1],[[3,2],2,0,1]],"plus":[110.80529142101136],"w":161.80702352100752},{"s":4,"cap":"Two carbonyls + DMSO","atoms":[[4,7.5,"C",0,0,3,0],[30,-7.5,"C",0,0,1,0],[56,7.5,"O",0,0,0,0],[112,7.5,"C",0,0,2,0],[137.9,-7.5,"O",0,0,0,0],[193.9,22.5,"C",0,0,3,0],[219.9,7.5,"S",0,0,0,0],[245.9,22.5,"C",0,0,3,0],[219.9,-22.5,"O",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[3,4,2,0],[5,6,1,0],[6,7,1,0],[6,8,2,0]],"ar":[],"plus":[87.962,169.942],"w":249.904}],"lindlar":[{"s":0,"cap":"H₂ on Lindlar’s catalyst (Pd, Pb, quinoline)","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,0,0],[56,-7.5,"C",0,0,0,0],[81.9,-22.5,"C",0,0,3,0],[137.9,-15,"H",0,0,0,0],[137.9,15,"H",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,3,0],[2,3,1,0],[4,5,1,0]],"ar":[],"plus":[105.94200000000001],"w":149.942},{"s":4,"cap":"Syn addition: cis alkene","atoms":[[4,13,"C",0,0,3,0],[19,-13,"C",0,0,1,0],[49,-13,"C",0,0,1,0],[64,13,"C",0,0,3,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0]],"ar":[],"plus":[],"w":68}],"na-nh3":[{"s":0,"cap":"Na gives an electron","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,0,0],[56,-7.5,"C",0,0,0,0],[81.9,-22.5,"C",0,0,3,0],[139.1,0,"e⁻",0,0,0,1]],"bonds":[[0,1,1,0],[1,2,3,0],[2,3,1,0]],"ar":[[4,[1,2],1,1]],"plus":[105.94200000000001],"w":152.342},{"s":1,"cap":"Trans radical anion takes H⁺","atoms":[[64,-26,"C",0,0,3,0],[49,0,"C",-1,0,0,0],[19,0,"C",0,1,0,0],[4,26,"C",0,0,3,0],[120,0,"H",0,0,0,0],[150,0,"N",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0],[4,5,1,0]],"ar":[[1,4,0,1],[[5,4],5,0,1]],"plus":[88],"w":175.99933999273983},{"s":2,"cap":"Second electron","atoms":[[4,26,"C",0,0,3,0],[19,0,"C",0,0,1,0],[49,0,"C",0,1,0,0],[64,-26,"C",0,0,3,0],[121.2,0,"e⁻",0,0,0,1]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0]],"ar":[[4,2,1,1]],"plus":[88],"w":134.4},{"s":3,"cap":"Vinyl anion takes H⁺","atoms":[[4,26,"C",0,0,3,0],[19,0,"C",0,0,1,0],[49,0,"C",-1,0,0,0],[64,-26,"C",0,0,3,0],[120,0,"H",0,0,0,0],[150,0,"N",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0],[4,5,1,0]],"ar":[[2,4,0,1],[[5,4],5,0,1]],"plus":[88],"w":175.99933999273983},{"s":4,"cap":"trans alkene","atoms":[[4,26,"C",0,0,3,0],[19,0,"C",0,0,1,0],[49,0,"C",0,0,1,0],[64,-26,"C",0,0,3,0],[142,0,"N",-1,0,2,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0]],"ar":[],"plus":[88],"w":176}],"alkyne-h2":[{"s":0,"cap":"Syn addition on the metal","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,0,0],[56,-7.5,"C",0,0,0,0],[81.9,-22.5,"C",0,0,3,0],[166.7,0,"2 H₂, Pt",0,0,0,1]],"bonds":[[0,1,1,0],[1,2,3,0],[2,3,1,0]],"ar":[],"plus":[105.94200000000001],"w":207.542},{"s":1,"cap":"cis alkene stays on the metal","atoms":[[4,13,"C",0,0,3,0],[19,-13,"C",0,0,1,0],[49,-13,"C",0,0,1,0],[64,13,"C",0,0,3,0],[139.6,0,"H₂, Pt",0,0,0,1]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0]],"ar":[],"plus":[88],"w":171.2},{"s":3,"cap":"Alkane","atoms":[[4,7.5,"C",0,0,3,0],[30,-7.5,"C",0,0,2,0],[56,7.5,"C",0,0,2,0],[81.9,-7.5,"C",0,0,3,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0]],"ar":[],"plus":[],"w":85.94200000000001}],"dbl-e2":[{"s":1,"cap":"First E2","atoms":[[34,0,"N",-1,0,2,0],[250.8,4.1,"C",0,0,3,0],[223.1,15.7,"C",0,0,2,0],[199.2,-2.5,"C",0,0,2,0],[171.5,9.1,"C",0,0,1,0],[167.7,38.8,"Br",0,0,0,0],[147.7,-9.1,"C",0,0,1,0],[120,2.5,"H",0,0,0,0],[151.5,-38.8,"Br",0,0,0,0]],"bonds":[[1,2,1,0],[2,3,1,0],[3,4,1,0],[4,5,1,0],[4,6,1,0],[6,7,1,0],[6,8,1,0]],"ar":[[0,7,0,1],[[6,7],[6,4],0,1],[[4,5],5,0,1]],"plus":[88],"w":254.75670680953687},{"s":2,"cap":"Second E2","atoms":[[4,49.3,"C",0,0,3,0],[21.1,24.7,"C",0,0,2,0],[51,27.1,"C",0,0,2,0],[68.1,2.5,"C",0,0,0,0],[98,4.9,"H",0,0,0,0],[55.3,-24.7,"C",0,0,1,0],[72.3,-49.3,"Br",0,0,0,0],[184,0,"N",-1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,1,0],[3,5,2,3],[5,6,1,0]],"ar":[[7,4,0,1],[[3,4],[3,5],0,1],[[5,6],6,0,1]],"plus":[129.9678388688457],"w":217.96783886884566},{"s":3,"cap":"Third NH₂⁻ takes the end H","atoms":[[4,-8.3,"C",0,0,3,0],[33.8,-12,"C",0,0,2,0],[51.8,12,"C",0,0,2,0],[81.6,8.3,"C",0,0,0,0],[111.4,4.6,"C",0,0,0,0],[141.2,0.9,"H",0,0,0,0],[227.2,0,"N",-1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,3,0],[4,5,1,0]],"ar":[[6,5,0,1],[[4,5],4,0,1]],"plus":[173.16869243173025],"w":261.1686924317303},{"s":4,"cap":"H₂O workup","atoms":[[4,-5.7,"C",0,0,3,0],[33.5,-11.3,"C",0,0,2,0],[53.1,11.3,"C",0,0,2,0],[82.6,5.7,"C",0,0,0,0],[112,0,"C",-1,0,0,0],[178,0,"H",0,0,0,0],[208,0,"O",0,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,3,0],[5,6,1,0]],"ar":[[4,5,0,1],[[5,6],6,0,1]],"plus":[146.01878434741673],"w":234.01812434015653},{"s":4,"cap":"Terminal alkyne","atoms":[[4,15,"C",0,0,3,0],[30,0,"C",0,0,2,0],[56,15,"C",0,0,2,0],[81.9,0,"C",0,0,0,0],[107.9,-15,"C",0,0,1,0],[185.9,0,"O",-1,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,3,0]],"ar":[],"plus":[131.924],"w":219.92399999999998}],"alkylation":[{"s":1,"cap":"Deprotonate","atoms":[[4,-8.3,"C",0,0,3,0],[33.8,-12,"C",0,0,2,0],[51.8,12,"C",0,0,2,0],[81.6,8.3,"C",0,0,0,0],[111.4,4.6,"C",0,0,0,0],[141.2,0.9,"H",0,0,0,0],[227.2,0,"N",-1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,3,0],[4,5,1,0]],"ar":[[6,5,0,1],[[4,5],4,0,1]],"plus":[173.16869243173025],"w":261.1686924317303},{"s":3,"cap":"SN2 on CH₃I","atoms":[[4,-5.7,"C",0,0,3,0],[33.5,-11.3,"C",0,0,2,0],[53.1,11.3,"C",0,0,2,0],[82.6,5.7,"C",0,0,0,0],[112,0,"C",-1,0,0,0],[170,0,"C",0,0,3,0],[200,0,"I",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,3,0],[5,6,1,0]],"ar":[[4,5,0,1],[[5,6],6,0,1]],"plus":[146.01878434741673],"w":212.01812434015656},{"s":4,"cap":"Internal alkyne","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,2,0],[56,22.5,"C",0,0,2,0],[81.9,7.5,"C",0,0,0,0],[107.9,-7.5,"C",0,0,0,0],[133.9,-22.5,"C",0,0,3,0],[197.9,0,"I",-1,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[3,4,3,0],[4,5,1,0]],"ar":[],"plus":[157.904],"w":217.904}],"hgso4":[{"s":0,"cap":"Hg²⁺ adds to the π bond","atoms":[[4,0,"C",0,0,3,0],[34,0,"C",0,0,0,0],[64,0,"C",0,0,1,0],[128,0,"Hg",2,0,0,0]],"bonds":[[0,1,1,0],[1,2,3,0]],"ar":[[[2,1],3,0,1]],"plus":[88.00041203099266],"w":148.00041203099266},{"s":1,"cap":"Water attacks the inner C","atoms":[[97.9,15,"C",0,0,3,0],[72,0,"C",1,0,0,0],[46,-15,"C",0,0,1,0],[20,0,"Hg",1,0,0,0],[167.9,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,2,3],[2,3,1,0]],"ar":[[4,1,0,1]],"plus":[121.94333358221186],"w":193.94333358221186},{"s":2,"cap":"Deprotonation","atoms":[[4,-34.4,"C",0,0,3,0],[26.7,-14.7,"C",0,0,0,0],[21,14.7,"C",0,0,1,0],[43.7,34.4,"Hg",1,0,0,0],[55,-24.6,"O",1,0,1,0],[77.7,-4.9,"H",0,0,0,0],[155.7,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,2,3],[2,3,1,0],[1,4,1,0],[4,5,1,0]],"ar":[[6,5,0,1],[[4,5],4,0,1]],"plus":[109.7036621023035],"w":181.7036621023035},{"s":3,"cap":"H⁺ replaces Hg²⁺","atoms":[[60,39.3,"C",0,0,3,0],[54.3,9.8,"C",0,0,0,0],[26,0,"O",0,0,1,0],[77,-9.8,"C",0,0,1,0],[71.4,-39.3,"Hg",1,0,0,0],[143.4,0,"H",0,0,0,0],[173.4,0,"O",1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[1,3,2,3],[3,4,1,0],[5,6,1,0]],"ar":[[[3,1],5,0,1],[[5,6],6,0,1]],"plus":[111.35647134090067],"w":207.3558113336405},{"s":4,"cap":"Enol: protonate C1","atoms":[[44.1,36.3,"C",0,0,3,0],[41.6,6.4,"C",0,0,0,0],[14.5,-6.4,"O",0,0,0,0],[12,-36.3,"H",0,0,0,0],[66.3,-10.7,"C",0,0,2,0],[122.3,0,"H",0,0,0,0],[152.3,0,"O",1,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,1,0],[1,4,2,0],[5,6,1,0]],"ar":[[[4,1],5,0,1],[[5,6],6,0,1],[2,[2,1],0,1]],"plus":[90.25170217082481],"w":186.25104216356465},{"s":4,"cap":"Deprotonate O","atoms":[[4,-22.5,"C",0,0,3,0],[30,-7.5,"C",0,0,0,0],[30,22.5,"C",0,0,3,0],[56,-22.5,"O",1,0,0,0],[81.9,-7.5,"H",0,0,0,0],[159.9,0,"O",0,0,2,0]],"bonds":[[0,1,1,0],[1,2,1,0],[1,3,2,0],[3,4,1,0]],"ar":[[5,4,0,1],[[3,4],3,0,1]],"plus":[113.94270869654633],"w":185.94270869654633},{"s":4,"cap":"Methyl ketone","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,0,0],[56,22.5,"C",0,0,3,0],[30,-22.5,"O",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,1,0],[1,3,2,0]],"ar":[],"plus":[],"w":59.962}],"alkyne-hb":[{"s":0,"cap":"Syn addition, B on the end C","atoms":[[4,0,"C",0,0,3,0],[34,0,"C",0,0,0,0],[64,0,"C",0,0,1,0],[165,26,"C",0,0,3,0],[150,0,"B",0,0,0,0],[165,-26,"C",0,0,3,0],[120,0,"H",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,3,0],[3,4,1,0],[4,5,1,0],[4,6,1,0]],"ar":[[[2,1],4,0,1],[[4,6],1,0,1]],"plus":[88.00041202358494],"w":169.00041202358494},{"s":2,"cap":"H₂O₂, NaOH: B is replaced by OH","atoms":[[4,39,"C",0,0,3,0],[19,13,"C",0,0,1,0],[49,13,"C",0,0,1,0],[64,-13,"B",0,0,0,0],[94,-13,"C",0,0,3,0],[49,-39,"C",0,0,3,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0],[3,4,1,0],[3,5,1,0]],"ar":[],"plus":[],"w":98},{"s":3,"cap":"Enol → enolate","atoms":[[4,11.9,"C",0,0,3,0],[28.1,-6,"C",0,0,1,0],[55.6,6,"C",0,0,1,0],[79.7,-11.9,"O",0,0,0,0],[107.2,0,"H",0,0,0,0],[193.2,0,"O",-1,0,1,0]],"bonds":[[0,1,1,0],[1,2,2,0],[2,3,1,0],[3,4,1,0]],"ar":[[5,4,0,1],[[3,4],[3,2],0,1],[[2,1],1,0,1]],"plus":[139.23634707507696],"w":227.236347075077},{"s":3,"cap":"C picks up H from water","atoms":[[72,-26,"C",0,0,3,0],[57,0,"C",-1,0,1,0],[27,0,"C",0,0,1,0],[12,26,"O",0,0,0,0],[128,0,"H",0,0,0,0],[158,0,"O",0,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,2,0],[4,5,1,0]],"ar":[[1,4,0,1],[[4,5],5,0,1]],"plus":[96.00082400886365],"w":184.00016400160348},{"s":4,"cap":"Aldehyde","atoms":[[4,7.5,"C",0,0,3,0],[30,-7.5,"C",0,0,2,0],[56,7.5,"C",0,0,1,0],[81.9,-7.5,"O",0,0,0,0],[167.9,0,"O",-1,0,1,0]],"bonds":[[0,1,1,0],[1,2,1,0],[2,3,2,0]],"ar":[],"plus":[113.94200000000001],"w":201.942}],"alkyne-o3":[{"s":0,"cap":"Ozone adds to the triple bond","atoms":[[4,0,"C",0,0,3,0],[34,0,"C",0,0,0,0],[64,0,"C",0,0,1,0],[128,-26,"O",-1,0,0,0],[143,0,"O",1,0,0,0],[128,26,"O",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,3,0],[3,4,1,0],[4,5,2,0]],"ar":[[3,2,0,1],[[2,1],5,0,1],[[4,5],4,0,1]],"plus":[88.00041203191859],"w":162.9986799985891},{"s":3,"cap":"Cleavage + H₂O: carboxylic acid + CO₂","atoms":[[4,22.5,"C",0,0,3,0],[30,7.5,"C",0,0,0,0],[30,-22.5,"O",0,0,0,0],[56,22.5,"O",0,0,1,0],[134,-30,"O",0,0,0,0],[134,0,"C",0,0,0,0],[134,30,"O",0,0,0,0]],"bonds":[[0,1,1,0],[1,2,2,0],[1,3,1,0],[4,5,2,0],[5,6,2,0]],"ar":[],"plus":[101.962],"w":145.962}]};
+const SUBN=n=>n<2?'':String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+function svgPanel(P,forExport){const A=P.atoms,B=P.bonds,deg=A.map(()=>[]);B.forEach(([a,b])=>{deg[a].push(b);deg[b].push(a)});
+ const lab=A.map((a,i)=>a[6]||a[2]!=='C'||(deg[i].length===0));
+ const u=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]};
+ const away=i=>{let x=0,y=0;deg[i].forEach(j=>{const d=u(A[i],A[j]);x-=d[0];y-=d[1]});const l=Math.hypot(x,y);return l<.2?null:[x/l,y/l]};
+ let g='',minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;const ext=(x,y)=>{minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)};
+ A.forEach(a=>ext(a[0],a[1]));
+ const INK='#13233a';
+ // bonds
+ B.forEach(([a,b,o,st])=>{let p=[A[a][0],A[a][1]],q=[A[b][0],A[b][1]];const d=u(p,q),n=[-d[1],d[0]];
+  if(lab[a])p=[p[0]+d[0]*9,p[1]+d[1]*9];if(lab[b])q=[q[0]-d[0]*9,q[1]-d[1]*9];
+  const ln=(o1,x1,y1,x2,y2)=>`<line x1="${(x1+n[0]*o1).toFixed(1)}" y1="${(y1+n[1]*o1).toFixed(1)}" x2="${(x2+n[0]*o1).toFixed(1)}" y2="${(y2+n[1]*o1).toFixed(1)}"/>`;
+  if(st===1){g+=`<polygon fill="${INK}" points="${p[0]},${p[1]} ${(q[0]+n[0]*3.6).toFixed(1)},${(q[1]+n[1]*3.6).toFixed(1)} ${(q[0]-n[0]*3.6).toFixed(1)},${(q[1]-n[1]*3.6).toFixed(1)}"/>`;return}
+  if(st===6){for(let k=1;k<=6;k++){const t=k/6,w=3.6*t,x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;g+=`<line x1="${(x+n[0]*w).toFixed(1)}" y1="${(y+n[1]*w).toFixed(1)}" x2="${(x-n[0]*w).toFixed(1)}" y2="${(y-n[1]*w).toFixed(1)}"/>`}return}
+  if(o===2)g+=ln(2.7,...p,...q)+ln(-2.7,...p,...q);else if(o===3)g+=ln(0,...p,...q)+ln(4.4,...p,...q)+ln(-4.4,...p,...q);else g+=ln(0,...p,...q)});
+ // labels
+ let t='';A.forEach((a,i)=>{const[x,y,el,chg,rad,h,tx]=a;
+  if(lab[i]){if(tx){t+=`<text x="${x}" y="${y+5}" text-anchor="middle" class="tx">${el}</text>`;ext(x-el.length*4.5,y);ext(x+el.length*4.5,y);return}
+   const ad=away(i),hs=h?'H'+SUBN(h):'';const left=hs&&(deg[i].length?(ad&&ad[0]<-.3):el==='O'||el==='S');
+   t+=`<text x="${x}" y="${y+5.5}" text-anchor="middle">${el}</text>`;
+   if(hs){t+=left?`<text x="${x-7}" y="${y+5.5}" text-anchor="end">${hs}</text>`:`<text x="${x+7}" y="${y+5.5}" text-anchor="start">${hs}</text>`;ext(left?x-24:x+24,y)}}
+  if(chg){const s=chg>0?(chg>1?chg+'+':'+'):'−';const ad=away(i)||[.7,-.7];const cx=lab[i]?x+(h&&!(ad&&ad[0]<-.3)?22:10):x+ad[0]*12,cy=lab[i]?y-9:y+ad[1]*12;
+   t+=`<circle cx="${cx}" cy="${cy}" r="${s.length>1?7.5:6}" fill="#fff" stroke="${INK}" stroke-width="1.1"/><text x="${cx}" y="${cy+3.6}" text-anchor="middle" class="ch">${s}</text>`;ext(cx+8,cy-8)}
+  if(rad){const ad=away(i)||[0,-1];const cx=x+ad[0]*(lab[i]?12:9),cy=y+ad[1]*(lab[i]?12:9);t+=`<circle cx="${cx}" cy="${cy}" r="2.3" fill="${INK}"/>`}});
+ // arrows
+ const pos=i=>[A[i][0],A[i][1]];let cx0=0,cy0=0;A.forEach(a=>{cx0+=a[0];cy0+=a[1]});cx0/=A.length;cy0/=A.length;
+ const bonded=(a,b)=>B.some(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));
+ let ar='';P.ar.forEach(([f,to,h,bend])=>{const tgt=Array.isArray(to)?(()=>{const p=pos(to[0]),q=pos(to[1]);return[(p[0]+q[0])/2,(p[1]+q[1])/2]})():pos(to);
+  let S;if(Array.isArray(f)){const p=pos(f[0]),q=pos(f[1]);S=[(p[0]+q[0])/2,(p[1]+q[1])/2]}
+  else{let d=away(f);const tw=u(pos(f),tgt);if(!d)d=tw;else{d=[d[0]*.6+tw[0]*.4,d[1]*.6+tw[1]*.4];const l=Math.hypot(...d);d=[d[0]/l,d[1]/l]}
+   if(lab[f]&&A[f][5]&&!A[f][6]){const ad=away(f),hl=deg[f].length?(ad&&ad[0]<-.3):(A[f][2]==='O'||A[f][2]==='S');if((hl&&d[0]<.2)||(!hl&&d[0]>-.2)){d=[0,tgt[1]>=A[f][1]?1:-1]}}
+   const r=lab[f]?12:8,lp=[A[f][0]+d[0]*r,A[f][1]+d[1]*r],np=[-d[1],d[0]];
+   if(!h)ar+=`<circle cx="${(lp[0]+np[0]*3).toFixed(1)}" cy="${(lp[1]+np[1]*3).toFixed(1)}" r="1.9" fill="${INK}"/><circle cx="${(lp[0]-np[0]*3).toFixed(1)}" cy="${(lp[1]-np[1]*3).toFixed(1)}" r="1.9" fill="${INK}"/>`;
+   S=[A[f][0]+d[0]*(r+5),A[f][1]+d[1]*(r+5)]}
+  let E=tgt;if(!Array.isArray(to)){const d=u(S,tgt);E=[tgt[0]-d[0]*(lab[to]?13:8),tgt[1]-d[1]*(lab[to]?13:8)]}
+  else if(bonded(to[0],to[1])){/* onto an existing bond: stop at its midpoint */}
+  const L=Math.hypot(E[0]-S[0],E[1]-S[1]),dd=u(S,E),nn=[-dd[1],dd[0]],k=Math.max(18,L*.42),M=[(S[0]+E[0])/2,(S[1]+E[1])/2];
+  let c1=[M[0]+nn[0]*k,M[1]+nn[1]*k],c2=[M[0]-nn[0]*k,M[1]-nn[1]*k];
+  let C=Math.hypot(c1[0]-cx0,c1[1]-cy0)>=Math.hypot(c2[0]-cx0,c2[1]-cy0)?c1:c2;if(bend<0)C=C===c1?c2:c1;
+  ext(C[0],C[1]);const col=h?'#8b3fd9':'#2f6df6';
+  const td=u(C,E),tn=[-td[1],td[0]],hl=8,hw=4.2,base=[E[0]-td[0]*hl,E[1]-td[1]*hl];
+  const head=h?`${E[0].toFixed(1)},${E[1].toFixed(1)} ${(base[0]+tn[0]*hw).toFixed(1)},${(base[1]+tn[1]*hw).toFixed(1)} ${base[0].toFixed(1)},${base[1].toFixed(1)}`:`${E[0].toFixed(1)},${E[1].toFixed(1)} ${(base[0]+tn[0]*hw).toFixed(1)},${(base[1]+tn[1]*hw).toFixed(1)} ${(base[0]-tn[0]*hw).toFixed(1)},${(base[1]-tn[1]*hw).toFixed(1)}`;
+  ar+=`<path d="M${S[0].toFixed(1)} ${S[1].toFixed(1)} Q${C[0].toFixed(1)} ${C[1].toFixed(1)} ${base[0].toFixed(1)} ${base[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/><polygon points="${head}" fill="${col}"/>`});
+ P.plus.forEach(x=>{t+=`<text x="${x}" y="6" text-anchor="middle" class="pl">+</text>`});
+ const pad=16,vx=minx-pad,vy=miny-pad,vw=maxx-minx+2*pad,vh=maxy-miny+2*pad;
+ return{w:vw,h:vh,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" width="${vw.toFixed(0)}" height="${vh.toFixed(0)}" font-family="Plus Jakarta Sans, Arial, sans-serif"><style>text{font-size:15px;font-weight:600;fill:${INK}}.ch{font-size:11px;font-weight:700}.pl{font-size:20px;font-weight:500}.tx{font-size:15px;font-weight:700}</style><g stroke="${INK}" stroke-width="1.6" stroke-linecap="round">${g}</g>${ar}${t}</svg>`}}
+let mode2d=false,cur2d=-1;
+function mechRender(){const M=MECH[rx.id]||[];cur2d=-1;
+ $('#strip').innerHTML=M.length?M.map((P,i)=>{const r=svgPanel(P),sc=1.3,sv=r.svg.replace(/width="(\d+)" height="(\d+)"/,(m,w,h)=>`width="${Math.round(w*sc)}" height="${Math.round(h*sc)}"`);return(i?'<span class="rarr" aria-hidden="true">→</span>':'')+`<button type="button" class="p2" data-p="${i}" aria-label="Step ${P.s+1}: ${esc(P.cap)}"><span class="p2n">Step ${P.s+1}</span>${sv}<span class="p2c">${esc(P.cap)}</span></button>`}).join(''):'<p class="empty">No 2D drawing yet for this reaction.</p>'}
+function setMode(m){mode2d=m;$('#mech2d').hidden=!m;$('#hintRot').hidden=m;document.querySelectorAll('#viewSw button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='2d')===m));cur2d=-1;try{localStorage.setItem('rl-mode',m?'2d':'3d')}catch(e){}}
+$('#viewSw').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m==='2d')});
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const P=MECH[rx.id][+b.dataset.p];const i=Math.max(0,Math.min(rx.steps.length-1,P.s));t=(rx.steps[i][0]+rx.steps[i][1])/2;playing=false});
+function sync2d(){if(!mode2d)return;const M=MECH[rx.id]||[];const si=stepIdx();let k=-1;M.forEach((P,i)=>{if(P.s<=si)k=i});if(k<0)k=0;
+ if(k!==cur2d){cur2d=k;document.querySelectorAll('#strip .p2').forEach((b,i)=>b.classList.toggle('on',i===k));const el=document.querySelectorAll('#strip .p2')[k];if(el)el.scrollIntoView({inline:'center',block:'nearest',behavior:RM?'auto':'smooth'})}}
+$('#copy2d').onclick=async()=>{const M=MECH[rx.id]||[];if(!M.length)return;const parts=M.map(P=>svgPanel(P,true));const gap=56,H=Math.max(...parts.map(p=>p.h))+60;let x=24,body='';
+ parts.forEach((p,i)=>{if(i){body+=`<text x="${x+gap/2-28}" y="${H/2+8}" font-size="28" fill="#5b6878" font-family="Arial">→</text>`;x+=gap}
+  body+=`<g transform="translate(${x},${(H-30-p.h)/2})">${p.svg.replace('<svg ','<svg x="0" y="0" ')}</g><text x="${x+p.w/2}" y="${H-14}" text-anchor="middle" font-size="13" fill="#5b6878" font-family="Arial">${esc(M[i].cap)}</text>`;x+=p.w});
+ const W=x+24,svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+40}"><rect width="100%" height="100%" fill="#fff"/><text x="24" y="30" font-size="18" font-weight="700" fill="#13233a" font-family="Arial">${esc(rx.name)}</text><g transform="translate(0,40)">${body}</g></svg>`;
+ const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W*2;c.height=(H+40)*2;const k=c.getContext('2d');k.scale(2,2);k.drawImage(img,0,0);
+  c.toBlob(async b=>{const btn=$('#copy2d'),old=btn.textContent;try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);btn.textContent='Copied'}catch(e){try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:rx.id+'-mechanism.png',data:b})}else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=rx.id+'-mechanism.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}btn.textContent='Saved'}catch(e2){btn.textContent='Couldn’t copy'}}setTimeout(()=>btn.textContent=old,1800)},'image/png')};
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+
+/* ----- start ----- */
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(byId[h]&&h!==rx.id)loadRxId(h,true)});
+loadRxId(byId[location.hash.slice(1)]?location.hash.slice(1):'sn2',!RM);
+try{if(localStorage.getItem('rl-mode')==='2d')setMode(true)}catch(e){}
+requestAnimationFrame(tick);
+window.__lab={RX,setT:x=>{t=x;playing=false},loadRxId,ask};
+})();
+</script>
+</body>
+</html>

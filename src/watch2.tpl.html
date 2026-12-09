@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaction lab 3D</title>
+<meta name="claude:search" content="A study app for organic chemistry mechanisms in 3D. Students pick a reaction from a library grouped by chapter, watch ball-and-stick molecules move with electron-pushing arrows and orbitals, and drag along the energy curve to scrub through each step. A side panel lets them type a reaction, paste a screenshot of one, or ask Claude questions about the mechanism, and Claude can move the model while it explains. Like a molecular model kit with a tutor beside it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a calm study partner: clear, encouraging, never noisy
+   IDEA a molecular model kit on a clean white bench, with a tutor sitting beside it
+   PICTURE the live 3D molecule on a soft grey bench, the energy curve under it as the scrubber
+   COLOUR white ground, ink #13233a, one study blue #2f6df6 for selection and electron flow, soft grey panels
+   TYPE Plus Jakarta Sans throughout: 800 titles, 600 controls, 400 explanations
+   LAYOUT library left, model centre, Ask Claude right; library becomes a chip row and Ask drops below on smaller screens */
+:root{color-scheme:light;--bg:#ffffff;--ink:#13233a;--mut:#5b6878;--soft:#f4f6f9;--line:#e3e8ef;--blue:#2f6df6;--blue-t:#edf2ff;--bad:#c8343a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:#cfdcff;color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px;white-space:nowrap;transition:border-color .18s,background .18s,box-shadow .18s,transform .12s}
+.btn:hover:not(:disabled){border-color:#c5cfdd;box-shadow:0 2px 8px #13233a14}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover:not(:disabled){background:#245fe0;box-shadow:0 4px 14px #2f6df645}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--soft);box-shadow:none}
+.btn[aria-pressed=true]{background:var(--blue-t);border-color:#b9ccff;color:#1d4fc4}
+.icon{width:44px;padding:0;justify-content:center}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;color:var(--mut);transition:background .18s,color .18s,box-shadow .18s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #13233a1f}
+/* top */
+.top{position:sticky;top:0;z-index:5;background:#ffffffeb;backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1680px;margin:0 auto;padding:10px max(2vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+.brand svg{width:30px;height:30px}
+.top .cur{font-size:14px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sp{flex:1}
+.top a{color:var(--mut);font-size:14px;font-weight:600;text-decoration:none;padding:8px 10px;border-radius:10px}
+.top a:hover{background:var(--soft);color:var(--ink)}
+/* layout */
+main{max-width:1680px;margin:0 auto;padding:20px max(2vw,14px) 32px;display:grid;grid-template-columns:270px minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media(max-width:1280px){main{grid-template-columns:minmax(0,1fr) 360px}.lib{grid-column:1/-1}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+/* library */
+.lib{position:sticky;top:84px;display:grid;gap:10px;max-height:calc(100vh - 104px);overflow:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#d4dbe5 transparent}
+.filter{position:relative}
+.filter input{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 12px 0 38px;font-size:16px;transition:border-color .18s,background .18s}
+.filter input:focus{background:#fff;border-color:var(--blue);outline:none;box-shadow:0 0 0 4px #2f6df622}
+.filter svg{position:absolute;left:12px;top:13px;color:var(--mut)}
+.ch h4{margin:10px 8px 4px;font-size:13px;color:var(--mut);font-weight:700}
+.item{width:100%;display:block;text-align:left;padding:9px 10px;border-radius:12px;border:1px solid transparent;background:none;transition:background .18s,border-color .18s}
+.item:hover{background:var(--soft)}
+.item b{display:block;font-size:15px;font-weight:700}
+.item span{display:block;font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.item[aria-current=true]{background:var(--blue-t);border-color:#c9d8ff}
+.steps{list-style:none;margin:4px 0 8px;padding:0 0 0 10px;display:grid;gap:2px}
+.steps button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;min-height:38px;padding:4px 8px;border-radius:10px;border:0;background:none;font-size:14px;font-weight:500;color:var(--mut);transition:background .18s,color .18s}
+.steps button:hover{background:var(--soft);color:var(--ink)}
+.steps .n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-size:12px;font-weight:700}
+.steps button.on{color:var(--ink);font-weight:700}
+.steps button.on .n{background:var(--blue);border-color:var(--blue);color:#fff}
+.empty{font-size:14px;color:var(--mut);padding:8px}
+@media(max-width:1280px){.lib{position:static;max-height:none;overflow:visible;display:flex;gap:8px;align-items:center;overflow-x:auto;padding-bottom:4px}
+ .filter{flex:0 0 220px}#libList{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.ch{display:contents}.ch h4,.steps{display:none}.item{flex:none;width:auto;padding:6px 12px;border:1px solid var(--line);border-radius:999px}.item span{display:none}.item b{font-size:14px;white-space:nowrap}}
+/* model */
+.colM{display:grid;gap:12px}
+.head h1{font-size:clamp(24px,2.1vw,30px);font-weight:800}
+.head p{margin:.3em 0 0;color:var(--mut)}
+#stageWrap{height:clamp(360px,56vh,600px)}
+.stg{position:relative;height:100%;border-radius:20px;overflow:hidden;background:radial-gradient(90% 80% at 50% 35%,#ffffff 0%,#f1f4f8 55%,#e4e9f0 100%);border:1px solid var(--line);touch-action:none;cursor:grab}
+.stg:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab span{position:absolute;left:0;top:0;font:700 13px/1 "Plus Jakarta Sans",sans-serif;color:#13233a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;white-space:nowrap}
+#lab span i{font-style:normal;margin-left:2px;padding:1px 5px;border-radius:6px;background:var(--blue);color:#fff;text-shadow:none;font-size:12px;vertical-align:super}
+#hName{display:none}
+#chip{position:absolute;right:14px;top:12px;pointer-events:none;background:#ffffffd9;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;max-width:70%;transition:background .2s,color .2s,border-color .2s}
+#chip.ts{background:var(--ink);color:#fff;border-color:var(--ink)}
+#viewSw{position:absolute;left:12px;top:12px;z-index:3;background:#ffffffe6}
+#mech2d{position:absolute;inset:0;z-index:2;background:#fff;display:flex;flex-direction:column;padding:60px 0 0;cursor:default}
+#strip{flex:1;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 20px 60px;scrollbar-width:thin;scrollbar-color:#d4dbe5 transparent}
+.p2{flex:none;display:grid;justify-items:center;gap:6px;padding:10px 14px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;transition:border-color .18s,box-shadow .18s,opacity .18s;opacity:.72}
+.p2:hover{opacity:1;border-color:#c5cfdd}
+.p2.on{opacity:1;border-color:#9db8ff;box-shadow:0 0 0 3px #2f6df622}
+.p2 svg{display:block;max-height:calc(56vh - 150px);width:auto;height:auto}
+.p2n{font-size:12px;font-weight:700;color:var(--mut)}.p2.on .p2n{color:#1d4fc4}
+.p2c{font-size:13px;font-weight:600;color:var(--ink);max-width:300px;text-align:center;line-height:1.35}
+.rarr{flex:none;font-size:26px;color:#9aa6b6}
+#copy2d{position:absolute;right:14px;bottom:12px;min-height:38px;font-size:14px}
+#hintRot{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--mut);pointer-events:none}
+#read{display:flex;flex-wrap:wrap;gap:6px}#read:empty{display:none}
+#read span{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-size:12px;color:var(--mut);white-space:nowrap}
+#read span b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:4px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bar .sp{flex:1}
+#curve{position:relative;height:118px;border-radius:16px;border:1px solid var(--line);background:#fff;touch-action:none;cursor:ew-resize}
+#curve svg{position:absolute;inset:0;width:100%;height:100%}
+.card{border-radius:16px;padding:16px 18px;border:1px solid var(--line);background:#fff}
+.card h3{font-size:17px}
+.card p{margin:.4em 0 0}
+#note{background:var(--soft)}
+/* ask */
+.ask{position:sticky;top:84px;display:flex;flex-direction:column;height:calc(100vh - 104px);min-height:520px;border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden}
+@media(max-width:900px){.ask{position:static;height:auto;min-height:0}}
+.ask header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.ask header h2{font-size:18px;display:flex;align-items:center;gap:8px}
+.ask header p{margin:.2em 0 0;font-size:13px;color:var(--mut)}
+#log{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#d4dbe5 transparent}
+@media(max-width:900px){#log{max-height:60vh}}
+.msg{max-width:92%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.me img{display:block;max-width:100%;max-height:160px;border-radius:8px;margin-bottom:6px;background:#fff}
+.msg.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.msg.ai.err{background:#fdeeee;color:#8f2227}
+.msg .act{display:block;margin-top:6px;font-size:12px;font-weight:600;color:#1d4fc4}
+.msg.ai.wait{color:var(--mut)}
+.sugs{display:flex;flex-wrap:wrap;gap:6px}
+.sugs button{min-height:34px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--ink);text-align:left;transition:border-color .18s,background .18s}
+.sugs button:hover{border-color:#b9ccff;background:var(--blue-t)}
+.comp{border-top:1px solid var(--line);padding:10px 12px 12px;display:grid;gap:8px;transition:background .18s}
+.comp.drag{background:var(--blue-t)}
+.thumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.thumb img{width:56px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:flex-end}
+#ta{flex:1;resize:none;min-height:44px;max-height:160px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:11px 12px;font-size:16px;line-height:1.4;transition:border-color .18s,background .18s}
+#ta:focus{background:#fff;border-color:var(--blue);outline:none;box-shadow:0 0 0 4px #2f6df622}
+.small{font-size:12px;color:var(--mut);margin:0}
+/* helper */
+.helper{max-width:1680px;margin:0 auto;padding:0 max(2vw,14px) 40px}
+.helper .card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;align-items:end;padding:20px}
+.helper h2{font-size:22px;grid-column:1/-1}
+.helper label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:var(--mut)}
+.helper select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:#fff}
+#verdict{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+#verdict b{font-size:20px;font-weight:800}
+#verdict p{margin:0;flex:1 1 320px;color:var(--mut)}
+/* tag */
+.tag{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-top:10px;padding:5px 12px;border-radius:999px;background:var(--blue-t);color:#1d4fc4;font-size:14px;line-height:1.35}
+.tag b{font-weight:800}
+.faceW{display:flex;align-items:center;gap:8px}.faceW>span{font-size:13px;font-weight:600;color:var(--mut)}
+.mk{display:grid;gap:4px}.mk span{font-size:13px;font-weight:700;color:var(--mut);padding:0 4px}
+.mk select{width:100%;min-height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 10px;font-weight:600;font-size:14px}
+@media(max-width:1280px){.mk{flex:0 0 200px;grid-template-columns:auto 1fr;align-items:center}}
+/* SN/E chart */
+.chart .card{padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.chart h2{font-size:22px}
+.chart .sub{margin:0;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;font-weight:600;color:var(--mut);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.gwrap{overflow-x:auto;padding-bottom:4px}
+.gt{display:grid;grid-template-columns:64px repeat(4,minmax(150px,1fr));gap:8px;min-width:700px}
+.gh{padding:4px 6px}.gh b{display:block;font-size:14px;font-weight:800;line-height:1.25}.gh span{display:block;font-size:12px;color:var(--mut);line-height:1.35;margin-top:3px}
+.gr{display:grid;place-items:center;font-size:22px;font-weight:800;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.gc{display:flex;gap:6px;min-height:78px}
+.mc{flex:var(--w,1);min-width:0;display:grid;place-content:center;gap:2px;border-radius:12px;border:1px solid;font-weight:800;font-size:20px;transition:filter .18s,transform .12s,box-shadow .18s;padding:4px}
+.mc small{font-size:11px;font-weight:700;letter-spacing:.02em;opacity:.8}
+.mc.SN{background:#fdecec;border-color:#f2b6b9;color:#b4232a}.mc.E{background:#e9f0ff;border-color:#b9ccff;color:#1d4fc4}
+.mc.X{background:#f1f3f6;border-color:var(--line);color:#5b6878;font-size:15px;cursor:default}
+.mc:not(.X):hover{box-shadow:0 4px 12px #13233a1f;transform:translateY(-1px)}
+.mc.minor{font-size:15px}
+footer{max-width:1680px;margin:0 auto;padding:0 max(2vw,14px) 40px;font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><line x1="9" y1="21" x2="16" y2="9" stroke="#13233a" stroke-width="2.6"/><line x1="16" y1="9" x2="24" y2="20" stroke="#13233a" stroke-width="2.6"/><circle cx="16" cy="9" r="5" fill="#5a5f68"/><circle cx="8" cy="22" r="4.5" fill="#e0342b"/><circle cx="24.5" cy="21" r="4" fill="#2f6df6"/></svg>Reaction lab</div>
+ <span class="sp"></span>
+ <a href="#chart">SN1 / SN2 / E1 / E2 chart</a>
+ <a href="#which">Which mechanism?</a>
+</div></header>
+
+<main>
+ <nav class="lib" aria-label="Reaction library">
+  <div class="filter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="filt" type="search" placeholder="Filter reactions" aria-label="Filter reactions"></div>
+  <label class="mk"><span>Make a…</span><select id="mk" aria-label="Filter by what you want to make"><option value="">Any product</option></select></label>
+  <div id="libList"></div>
+ </nav>
+
+ <section class="colM" aria-label="3D model">
+  <div class="head"><h1 id="rName"></h1><p id="rEq"></p><p class="tag" id="rTag"></p></div>
+  <div id="stageWrap"><div class="stg" id="stage"><canvas id="cv" aria-label="3D model of the reaction"></canvas><div id="lab"></div><span id="hName"></span><span id="chip"></span><span id="hintRot">Drag to rotate · scroll or pinch to zoom</span><div id="mech2d" hidden><div id="strip"></div><button class="btn" id="copy2d" type="button">Copy as image</button></div><div class="seg" id="viewSw" role="group" aria-label="View"><button type="button" data-m="3d" aria-pressed="true">3D model</button><button type="button" data-m="2d" aria-pressed="false">2D arrows</button></div></div></div>
+  <div id="read"></div>
+  <div class="bar">
+   <button class="btn" id="play" type="button"><svg class="i" viewBox="0 0 24 24" id="playI"></svg><span>Play</span></button>
+   <button class="btn" id="tArr" type="button" aria-pressed="true">Electron arrows</button>
+   <button class="btn" id="tOrb" type="button" aria-pressed="true">Orbitals</button>
+   <button class="btn" id="tLab" type="button" aria-pressed="false">All labels</button>
+   <select id="speed" class="btn" aria-label="Speed" style="padding:0 10px"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+   <span class="sp"></span>
+   <div class="bar" id="views"></div>
+   <div class="faceW" id="faceG" hidden><span id="faceL"></span><div class="seg" id="faceS" role="group"></div></div>
+  </div>
+  <div id="curve" aria-label="Energy curve: drag to move through the reaction" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg id="esvg"></svg></div>
+  <div class="card" id="note"><h3 id="nT"></h3><p id="nX"></p></div>
+ </section>
+
+ <aside class="ask" aria-label="Ask Claude">
+  <header><h2><svg class="i" viewBox="0 0 24 24" style="color:var(--blue)"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask Claude</h2><p>Type a reaction, paste a screenshot of one, or ask about what you’re watching.</p></header>
+  <div id="log" aria-live="polite"></div>
+  <form class="comp" id="comp" autocomplete="off">
+   <div class="sugs" id="sugs"></div>
+   <div class="thumb" id="thumb" hidden><img id="thumbImg" alt="Attached screenshot"><span id="thumbName"></span><button class="btn ghost" type="button" id="thumbX" style="min-height:32px;padding:0 8px;font-size:13px">Remove</button></div>
+   <div class="row">
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <button class="btn icon" type="button" id="attach" aria-label="Attach a screenshot" title="Attach a screenshot"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/></svg></button>
+    <textarea id="ta" rows="1" placeholder="Ask about this reaction…" aria-label="Your question"></textarea>
+    <button class="btn pri icon" type="submit" id="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   </div>
+   <p class="small" id="askNote">Answers use your claude.ai account. Paste or drop an image anywhere in this box.</p>
+  </form>
+ </aside>
+</main>
+
+<section class="helper" id="which"><div class="card">
+ <h2>Not sure which mechanism?</h2>
+ <div><label for="sub">Carbon holding the halide</label><select id="sub"><option value="m1">Methyl or primary (CH₃X, RCH₂X)</option><option value="s2" selected>Secondary (R₂CHX)</option><option value="t3">Tertiary (R₃CX)</option></select></div>
+ <div><label for="rg">Reagent</label><select id="rg"><option value="nuc">Good nucleophile, weak base (I⁻, CN⁻, N₃⁻, RS⁻)</option><option value="sb" selected>Strong base and nucleophile (OH⁻, MeO⁻, EtO⁻)</option><option value="bulky">Bulky strong base (t-BuO⁻, LDA)</option><option value="weak">Weak nucleophile, weak base (H₂O, ROH)</option></select></div>
+ <div id="verdict"></div>
+</div></section>
+<section class="helper chart" id="chart"><div class="card">
+ <h2>SN1, SN2, E1 or E2?</h2>
+ <p class="sub">Find the carbon holding the leaving group (row) and the reagent type (column). Click any cell to watch that mechanism in 3D.</p>
+ <div class="legend"><span><i style="background:#fdecec;border:1px solid #f2b6b9"></i>Substitution</span><span><i style="background:#e9f0ff;border:1px solid #b9ccff"></i>Elimination</span><span>Smaller box = minor product</span></div>
+ <div class="gwrap"><div class="gt" id="gt"></div></div>
+</div></section>
+<footer>Models use idealized textbook geometry moved along hand-built reaction paths. They show what the mechanism means in space; they are not quantum-chemistry calculations. Energy curves are qualitative. Claude can make mistakes; check important answers against your notes.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+/*ENGINE*/
+/* ================= study app ================= */
+/* Library chapters. To add a reaction: add an entry to RX (engine section) and its id here. */
+const CHAPTERS=[['Substitution & elimination',['sn2','sn1','e2','hofmann','e1']],['Alcohols & alkanes',['alc-hbr','rad-br']],
+ ['Alkene additions',['markovnikov','hbr-roor','acid-hydration','hydroboration','h2-alkene','br2','halohydrin','mcpba','anti-diol','syn-diol','ozonolysis']],
+ ['Alkynes',['lindlar','na-nh3','alkyne-h2','dbl-e2','alkylation','hgso4','alkyne-hb','alkyne-o3']]];
+const TARGETS=['Alkane','Alkene','Alkyne','Alkyl halide','Alcohol','1,2-Disubstituted','Ketone or aldehyde','Carboxylic acid','R–Nuc'];
+const SUGS={_:['Explain this step simply','Why does it go this way and not another?','What would change with a different reagent?'],
+ sn2:['Why must the nucleophile attack from the back?','Why doesn’t this work on a tertiary carbon?'],sn1:['Why is the product racemic?','Why is ionization the slow step?'],
+ e2:['Why do H and Br have to be anti?','Why trans and not cis?'],markovnikov:['Why does H go to C1?','What would a peroxide change?'],
+ hofmann:['Why can’t t-BuO⁻ reach the CH₂ hydrogens?','When do I get Hofmann vs Zaitsev?'],e1:['Why does the OH need to be protonated?','Why does heat favour E1 over SN1?'],
+ 'alc-hbr':['Why doesn’t a primary alcohol do SN1?','Could this carbocation rearrange?'],'rad-br':['Why is bromination so selective?','What does each half-arrow mean?'],
+ 'hbr-roor':['Why does Br add to the end carbon?','Why doesn’t HCl do this with peroxides?'],'acid-hydration':['Why is protonation the slow step?','Could the carbocation rearrange here?'],
+ hydroboration:['Why does B go to the less substituted carbon?','Why is it syn?'],'h2-alkene':['Why is the product cis?','Why is this product meso?'],
+ br2:['Why is it anti and not syn?','Why is the product racemic?'],halohydrin:['Why does water attack instead of Br⁻?','Which carbon gets the OH in an unsymmetrical alkene?'],
+ mcpba:['Why does the O add to one face?','What happens to a trans alkene?'],'anti-diol':['Why does water attack from the bottom?','How is this different from OsO₄?'],
+ 'syn-diol':['Why are both OH groups on the same face?','Why is only a little OsO₄ needed?'],ozonolysis:['What would 2-methyl-2-butene give?','What does DMS do?'],
+ lindlar:['Why does it stop at the alkene?','How would I get the trans alkene?'],'na-nh3':['Why does it end up trans?','Where do the electrons come from?'],
+ 'alkyne-h2':['Why can’t I stop at the alkene here?','Is the alkene halfway through cis or trans?'],'dbl-e2':['Why does it need three equivalents of NaNH₂?','Why is H₂O added at the end?'],
+ alkylation:['Why only methyl or primary halides?','Why is the alkyne H acidic?'],hgso4:['Why does O go to the inner carbon?','What is a tautomer?'],
+ 'alkyne-hb':['Why an aldehyde and not a ketone?','Why use a bulky borane?'],'alkyne-o3':['Why does the end carbon become CO₂?','How is this different from alkene ozonolysis?']};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={play:'<path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="3"/>',re:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/>'};
+let eKey='';
+/* ----- library ----- */
+function libRender(){const f=$('#filt').value.trim().toLowerCase(),mk=$('#mk').value;let any=false;
+ $('#libList').innerHTML=CHAPTERS.map(([ch,ids])=>{const items=ids.map(id=>byId[id]).filter(r=>r&&(!mk||(r.makes||[]).includes(mk))&&(!f||(r.name+' '+r.eq+' '+r.keys.join(' ')+' '+ch).toLowerCase().includes(f)));if(!items.length)return'';any=true;
+  return`<div class="ch"><h4>${esc(ch)}</h4>${items.map(r=>{const on=r===rx;return`<button type="button" class="item" data-id="${r.id}" aria-current="${on}"><b>${esc(r.short)}</b><span>${r.eq}</span></button>${on?`<ol class="steps">${r.steps.map((s,i)=>`<li><button type="button" data-s="${i}"><span class="n">${i+1}</span>${esc(s[2])}</button></li>`).join('')}</ol>`:''}`}).join('')}</div>`}).join('');
+ if(!any)$('#libList').innerHTML='<p class="empty">No reaction matches. Ask Claude about it on the right.</p>';curStep=-1}
+$('#filt').addEventListener('input',libRender);
+$('#mk').innerHTML+=TARGETS.map(x=>`<option>${esc(x)}</option>`).join('');$('#mk').addEventListener('change',libRender);
+$('#libList').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){goStep(+s.dataset.s);return}const b=e.target.closest('[data-id]');if(b)loadRxId(b.dataset.id,true)});
+function loadRxId(id,autoplay,view){const r=byId[id];if(!r)return false;rx=r;t=0;face=0;curStep=-1;lastRead=null;eKey='';cs.T=rx.ctr;cs.r=rx.r;const d=N(rx.view);cs.th=Math.atan2(d[0],d[2]);cs.ph=Math.acos(d[1]);tw=null;playing=autoplay&&!RM;
+ $('#rName').textContent=rx.name;$('#rEq').innerHTML=rx.eq;$('#rTag').hidden=!rx.tag;if(rx.tag)$('#rTag').innerHTML=`<b>${esc(rx.tag[0])}</b><span>${esc(rx.tag[1])}</span>`;
+ $('#views').innerHTML=rx.views.map((v,i)=>`<button class="btn" type="button" data-v="${i}">${esc(v[0])}</button>`).join('')+'<button class="btn ghost" type="button" data-v="r">Reset view</button>';
+ $('#faceG').hidden=!rx.faces;if(rx.faces){$('#faceL').textContent=rx.faceL||'';$('#faceS').setAttribute('aria-label',rx.faceL||'Option');$('#faceS').innerHTML=rx.faces.map((x,i)=>`<button type="button" data-f="${i}">${esc(x)}</button>`).join('');setFace(0)}
+ libRender();sugRender();mechRender();try{if(location.hash.slice(1)!==rx.id)location.hash=rx.id}catch(e){}return true}
+function setFace(f){face=f;document.querySelectorAll('#faceS button').forEach((b,i)=>b.setAttribute('aria-pressed',i===f))}
+function goStep(i){i=Math.max(0,Math.min(rx.steps.length-1,i));t=rx.steps[i][0]+.001;playing=!RM;if(RM)t=(rx.steps[i][0]+rx.steps[i][1])/2}
+/* ----- model controls ----- */
+$('#play').onclick=()=>{if(t>=1)t=0;playing=!playing};
+$('#speed').onchange=e=>speed=+e.target.value;
+[['tArr','arr'],['tOrb','orb'],['tLab','lab']].forEach(([id,k])=>{$('#'+id).onclick=e=>{show[k]=!show[k];e.currentTarget.setAttribute('aria-pressed',show[k])}});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='r')setView(rx.view,rx.r);else setView(rx.views[+b.dataset.v][1])});
+$('#faceS').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)setFace(+b.dataset.f)});
+/* ----- energy curve scrubber ----- */
+const esvg=$('#esvg'),curve=$('#curve');
+function eAt(x){const E=rx.E;for(let i=0;i<E.length-1;i++)if(x<=E[i+1][0]){const u=(x-E[i][0])/(E[i+1][0]-E[i][0]);return E[i][1]+(E[i+1][1]-E[i][1])*(1-Math.cos(Math.PI*u))/2}return E[E.length-1][1]}
+const ex=x=>20+x*(esvg.clientWidth-40),ey=y=>esvg.clientHeight-30-y*(esvg.clientHeight-58);
+function drawE(){const W=esvg.clientWidth,H=esvg.clientHeight;if(!W)return;const key=rx.id+W+'x'+H;
+ if(key!==eKey){eKey=key;let d='';for(let i=0;i<=140;i++){const x=i/140;d+=(i?'L':'M')+ex(x).toFixed(1)+' '+ey(eAt(x)).toFixed(1)}
+  const marks=rx.steps.map((s,i)=>{const x=ex(s[0]+.0001);return`<g class="sm"><line x1="${x}" x2="${x}" y1="${H-22}" y2="${ey(eAt(s[0]))+6}" stroke="#e3e8ef" stroke-dasharray="2 3"/><circle cx="${x}" cy="${H-14}" r="9" fill="#fff" stroke="#c5cfdd"/><text x="${x}" y="${H-10}" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6878">${i+1}</text></g>`}).join('');
+  const last=rx.E[rx.E.length-1],lbs=rx.E.filter(e=>/‡/.test(e[2])||e===rx.E[0]||e===last).map(e=>`<text x="${ex(e[0])}" y="${ey(e[1])-10}" text-anchor="${e===rx.E[0]?'start':e===last?'end':'middle'}" font-size="12" font-weight="600" fill="#5b6878">${/‡/.test(e[2])?'TS ‡':W<420?'':esc(e[2])}</text>`).join('');
+  esvg.innerHTML=`<path d="${d} L${ex(1)} ${H-22} L${ex(0)} ${H-22}Z" fill="#2f6df60f"/><path d="${d}" fill="none" stroke="#c5cfdd" stroke-width="3"/><path id="eDone" d="${d}" fill="none" stroke="#2f6df6" stroke-width="3.5" stroke-linecap="round"/>${marks}${lbs}<circle id="edot" r="9" fill="#fff" stroke="#2f6df6" stroke-width="4"/>`;
+  const p=$('#eDone');p._len=p.getTotalLength();p.style.strokeDasharray=p._len}
+ const p=$('#eDone');p.style.strokeDashoffset=p._len*(1-t);const dot=$('#edot');dot.setAttribute('cx',ex(t));dot.setAttribute('cy',ey(eAt(t)));
+ esvg.querySelectorAll('.sm').forEach((g,i)=>{const on=i===curStep,c=g.querySelector('circle');c.setAttribute('fill',on?'#2f6df6':'#fff');c.setAttribute('stroke',on?'#2f6df6':'#c5cfdd');g.querySelector('text').setAttribute('fill',on?'#fff':'#5b6878')});
+ curve.setAttribute('aria-valuenow',Math.round(t*100))}
+new ResizeObserver(()=>{eKey=''}).observe(esvg);
+let drag=false;const scrubTo=e=>{const r=curve.getBoundingClientRect();t=cl((e.clientX-r.left-20)/(r.width-40));playing=false};
+curve.addEventListener('pointerdown',e=>{drag=true;curve.setPointerCapture(e.pointerId);scrubTo(e)});
+curve.addEventListener('pointermove',e=>{if(drag)scrubTo(e)});curve.addEventListener('pointerup',()=>drag=false);curve.addEventListener('pointercancel',()=>drag=false);
+curve.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();t=cl(t+(e.key==='ArrowRight'?.02:-.02));playing=false}});
+/* ----- loop ----- */
+function stepIdx(){const si=rx.steps.findIndex(s=>t>=s[0]&&t<s[1]);return si<0?rx.steps.length-1:si}
+function ui(F){const s2=stepIdx();
+ if(s2!==curStep){curStep=s2;$('#nT').textContent=`${s2+1}. ${rx.steps[s2][2]}`;$('#nX').textContent=rx.steps[s2][3];document.querySelectorAll('.steps button').forEach((b,i)=>b.classList.toggle('on',i===s2))}
+ const ts=rx.E.find(e=>/‡/.test(e[2])&&Math.abs(e[0]-t)<.03),chip=$('#chip');chip.classList.toggle('ts',!!ts);chip.textContent=ts?'Transition state ‡':rx.steps[s2][2];
+ const rows=F.m.map(([l,ids])=>[l,measure(F,ids)]);const c=cip(F);if(c!==null)rows.unshift(['Stereocenter',c]);
+ const h=rows.map(r=>`<span>${esc(r[0])}<b>${esc(r[1])}</b></span>`).join('');if(h!==lastRead){$('#read').innerHTML=h;lastRead=h}
+ const pb=$('#play'),lbl=playing?'Pause':t>=1?'Replay':'Play';if(pb.dataset.l!==lbl){pb.dataset.l=lbl;pb.querySelector('span').textContent=lbl;$('#playI').innerHTML=playing?ICON.pause:t>=1?ICON.re:ICON.play}
+ drawE();sync2d()}
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(playing){t+=dt*speed/DUR;if(t>=1){t=1;playing=false}}
+ if(tw){const k=Math.min(1,(now-tw.t0)/650),e=sm(k);for(const x of['th','ph','r'])cs[x]=tw.from[x]+(tw.to[x]-tw.from[x])*e;if(k>=1)tw=null}
+ ui(render());requestAnimationFrame(tick)}
+/* ----- local matcher (used when Claude is unavailable, and as a hint for Claude) ----- */
+function decide(sub,rg){const T={
+  m1:{nuc:['SN2','sn2','Unhindered carbon and a good nucleophile: fast backside attack.'],sb:['SN2','sn2','A primary carbon is open to backside attack, so substitution wins (E2 is minor).'],bulky:['E2','hofmann','A bulky base can’t reach the back of carbon, so it takes a β-H instead. Methyl halides have no β-H and won’t eliminate.'],weak:['Little or no reaction',null,'Primary cations are too unstable for SN1, and water or alcohol is too weak a nucleophile for SN2.']},
+  s2:{nuc:['SN2','sn2','A good nucleophile that is a weak base substitutes with inversion.'],sb:['E2 (major) + SN2 (minor)','e2','A strong base on a secondary carbon mostly eliminates, giving the more substituted (Zaitsev) alkene.'],bulky:['E2 (Hofmann)','hofmann','Bulky bases eliminate and favour the less substituted (Hofmann) alkene.'],weak:['SN1 / E1 (slow)','sn1','In water or alcohol a secondary halide slowly ionizes. Expect a mixture; heat favours E1.']},
+  t3:{nuc:['SN1 (+ some E1)','sn1','A tertiary carbon is too crowded for backside attack, so the halide ionizes first.'],sb:['E2','e2','A strong base on a tertiary carbon eliminates. SN2 is impossible here.'],bulky:['E2','hofmann','Bulky base and a crowded carbon: elimination.'],weak:['SN1 (+ E1 with heat)','e1','A tertiary carbocation forms easily in polar protic solvents, then water or alcohol adds.']}};
+  const[mech,model,why]=T[sub][rg];return{mech,model,why}}
+function classify(q){const s=' '+q.toLowerCase().replace(/[⁻−–]/g,'-').replace(/[₀-₉]/g,c=>'0123456789'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)])+' ';const has=re=>re.test(s);
+ const halide=has(/bromo|chloro|iodo|halide|yl (bromide|chloride|iodide)|[a-z0-9\)](br|cl|i)\b|ch3br|ch3cl|ch3i|tosylate|ots/)&&!has(/\bh(br|cl|i)\b/);
+ const tert=has(/tert|tertiary|t-bu(?!o)|\b(\d)-(bromo|chloro|iodo)-\1-methyl|2-(bromo|chloro|iodo)-2-methyl|\(ch3\)3c(br|cl|i)/);
+ const prim=has(/primary|\bch3(br|cl|i)\b|1-(bromo|chloro|iodo)|bromoethane|chloroethane|bromomethane|ethyl (bromide|chloride)|methyl (bromide|chloride|iodide)/);
+ const bulky=has(/tbuo|t-buo|tert-butoxide|kotbu|lda|dbu/),strongB=bulky||has(/\b(na|k|li)?oh\b|oh-|hydroxide|ethoxide|methoxide|\bnaoet|\bnaome|\boet\b|\bome\b|\bnh2-?\b|amide/),
+  goodNuc=has(/cn-|\bcn\b|nacn|kcn|cyanide|\bi-|iodide|nai|azide|nan3|n3-|\bhs-|thiolate|\brs-|nash/),weak=has(/water|h2o|ethanol|methanol|etoh|meoh|solvolysis/);
+ const yne=has(/yne\b|alkyne|acetylene|≡/);
+ if(has(/lindlar|quinoline|poisoned/))return['lindlar','Matched Lindlar’s catalyst: syn addition of H₂ that stops at the cis alkene.'];
+ if(has(/\bna\b|sodium|\bli\b|lithium/)&&has(/nh3|ammonia/))return['na-nh3','Matched a dissolving metal reduction: alkyne to trans alkene.'];
+ if(has(/hgso4|hg2\+|mercur/))return['hgso4','Matched alkyne hydration with HgSO₄: Markovnikov enol, then the ketone.'];
+ if(has(/r2bh|9-bbn|disiamyl|sia2bh/)||(yne&&has(/bh3|borane|hydroboration/)))return['alkyne-hb','Matched alkyne hydroboration: anti-Markovnikov enol, then the aldehyde.'];
+ if(has(/bh3|borane|hydroboration/))return['hydroboration','Matched hydroboration–oxidation: syn, anti-Markovnikov alcohol.'];
+ if(has(/\bo3\b|ozon/))return yne?['alkyne-o3','Matched alkyne ozonolysis: the triple bond is cut into carboxylic acids.']:['ozonolysis','Matched ozonolysis: the C=C is cut into two C=O groups.'];
+ if(has(/oso4|osmium|nmo|kmno4/))return['syn-diol','Matched syn dihydroxylation: both OH groups on the same face.'];
+ if(has(/mcpba|rco3h|peroxy ?acid|peracid/)&&has(/h3o|h2o|2\)/))return['anti-diol','Matched epoxidation then acid opening: anti dihydroxylation.'];
+ if(has(/mcpba|rco3h|peroxy ?acid|peracid/))return['mcpba','Matched epoxidation with a peroxyacid.'];
+ if(has(/epoxide|oxirane/)&&has(/h3o|h2o|acid/))return['anti-diol','Matched acid-catalyzed epoxide opening: trans diol.'];
+ if(has(/hν|\bhv\b|light|\buv\b/)&&has(/br2|bromine|cl2/))return['rad-br','Matched radical halogenation: Br goes to the most substituted carbon.'];
+ if(has(/br2|bromine|cl2/)&&has(/h2o|water/))return['halohydrin','Matched halohydrin formation: anti addition of Br and OH.'];
+ if(has(/br2|cl2|\bbromine\b/))return['br2','Matched halogen addition: anti addition through a bromonium ion.'];
+ if(has(/nanh2|amide/)&&has(/mei|ch3i|methyl iodide|ch3br|alkyl halide/))return['alkylation','Matched acetylide alkylation: an SN2 that adds a carbon.'];
+ if(has(/nanh2/)&&has(/dibrom|dichlor|dihal/))return['dbl-e2','Matched a double elimination to an alkyne.'];
+ if(has(/\bh2\b|hydrogenation/)&&has(/pt|pd|\bni\b|catalyst/))return yne?['alkyne-h2','Matched full hydrogenation of an alkyne.']:['h2-alkene','Matched catalytic hydrogenation: syn addition of H₂.'];
+ if(has(/roor|peroxide/)&&has(/\bhbr\b/))return['hbr-roor','Matched HBr with peroxides: radical, anti-Markovnikov.'];
+ if(has(/\bh(br|cl|i)\b/)&&has(/ol\b|alcohol/)&&!has(/ene\b/))return['alc-hbr','Matched an alcohol + HX: the OH is protonated and replaced.'];
+ if(has(/h2so4|h3po4|tsoh|acid/)&&has(/ol\b|alcohol/)&&!has(/ene\b/))return['e1','Matched acid with an alcohol: E1 dehydration.'];
+ if(has(/h3o|h2so4|acid/)&&has(/ene\b|alkene/))return['acid-hydration','Matched acid-catalyzed hydration: Markovnikov alcohol.'];
+ if(has(/\bh(br|cl|i)\b/)&&has(/ene\b|alkene|propylene|ethylene|styrene/))return['markovnikov','Matched alkene + HX: electrophilic addition. The model uses propene + HBr.'];
+ if(halide){const sub=tert?'t3':prim?'m1':'s2',rg=bulky?'bulky':strongB?'sb':goodNuc?'nuc':weak?'weak':null;
+  if(!rg)return['sn2','Matched an alkyl halide but no reagent. Showing SN2; add a reagent like NaOH, NaCN or H₂O for a better match.'];
+  const v=decide(sub,rg);if(!v.model)return[null,v.mech+': '+v.why];return[v.model,`Expected: ${v.mech}. ${v.why}`]}
+ const kw=RX.map(r=>[r,r.keys.filter(k=>s.includes(k)).length]).sort((a,b)=>b[1]-a[1]);if(kw[0][1])return[kw[0][0].id,'Closest match: '+kw[0][0].name+'.'];return[null,null]}
+function verdict(){const v=decide($('#sub').value,$('#rg').value);$('#verdict').innerHTML=`<b>${esc(v.mech)}</b><p>${esc(v.why)}</p>`+(v.model?`<button class="btn" type="button" id="watchB">Watch ${esc(byId[v.model].short)} in 3D</button>`:'');
+ const w=$('#watchB');if(w)w.onclick=()=>{loadRxId(v.model,true);scrollTo({top:0,behavior:RM?'auto':'smooth'})}}
+$('#sub').onchange=verdict;$('#rg').onchange=verdict;verdict();
+/* ----- SN/E chart ----- */
+const GCOLS=[['Strong base, weak nucleophile','DBU, DBN, LDA, Et₃N, t-BuOK'],['Strong base, strong nucleophile','HO⁻, EtO⁻, RO⁻, NH₂⁻, HC≡C⁻'],['Weak base, strong nucleophile','I⁻, Cl⁻, Br⁻, HS⁻, RS⁻, CN⁻, N₃⁻, CH₃CO₂⁻, NH₃'],['Weak base, weak nucleophile','H₂O, MeOH, EtOH, t-BuOH']];
+const GROWS=[['1°',[[['E2','E',1,'hofmann',0]],[['E2','E',1,'e2'],['SN2','SN',3,'sn2']],[['SN2','SN',1,'sn2']],[['No reaction','X',1]]]],
+ ['2°',[[['E2','E',1,'hofmann',0]],[['E2','E',3,'e2'],['SN2','SN',1,'sn2']],[['SN2','SN',1,'sn2']],[['SN1','SN',1,'sn1'],['E1','E',1,'e1']]]],
+ ['3°',[[['E2','E',1,'hofmann',0]],[['E2','E',1,'e2']],[['SN1','SN',1,'sn1']],[['SN1','SN',1,'sn1'],['E1','E',1,'e1']]]]];
+$('#gt').innerHTML='<span></span>'+GCOLS.map(c=>`<div class="gh"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('')+GROWS.map(([r,cells])=>`<div class="gr">${r}</div>`+cells.map(cell=>{const mx=Math.max(...cell.map(x=>x[2]));return`<div class="gc">${cell.map(([l,k,w,id,f])=>k==='X'?`<span class="mc X">✕<small>${l}</small></span>`:`<button type="button" class="mc ${k}${w<mx?' minor':''}" style="--w:${w}" data-g="${id}" data-gf="${f??''}" aria-label="${l} on a ${r} carbon: watch in 3D">${l}${w<mx?'<small>minor</small>':''}</button>`).join('')}</div>`}).join('')).join('');
+$('#gt').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;loadRxId(b.dataset.g,true);if(b.dataset.gf!=='')setFace(+b.dataset.gf);scrollTo({top:0,behavior:RM?'auto':'smooth'})});
+/* ----- Ask Claude ----- */
+let sample=null,imgOK=false,busy=false,ctrl=null,img=null;const hist=[];
+const log=$('#log');
+function bubble(cls,text,imgUrl){const d=document.createElement('div');d.className='msg '+cls;if(imgUrl){const im=document.createElement('img');im.src=imgUrl;im.alt='Your screenshot';d.appendChild(im)}
+ const s=document.createElement('span');s.textContent=text;d.appendChild(s);log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function note(d,text){const a=document.createElement('span');a.className='act';a.textContent=text;d.appendChild(a);log.scrollTop=log.scrollHeight}
+function sugRender(){const list=[...(SUGS[rx.id]||[]),...SUGS._].slice(0,4);$('#sugs').innerHTML=list.map(s=>`<button type="button">${esc(s)}</button>`).join('')}
+$('#sugs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#ta').value=b.textContent;ask()}});
+const ta=$('#ta');ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(160,ta.scrollHeight)+'px'});
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+$('#comp').addEventListener('submit',e=>{e.preventDefault();ask()});
+function setImg(f){if(!f||!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){if(f)bubble('ai err','That file isn’t an image I can read. Use PNG, JPG, WebP or GIF.');return}
+ if(f.size>8e6){bubble('ai err','That image is over 8 MB. Crop it to just the reaction and try again.');return}
+ if(img)URL.revokeObjectURL(img.url);img={blob:f,url:URL.createObjectURL(f),name:f.name||'Pasted screenshot'};$('#thumbImg').src=img.url;$('#thumbName').textContent=img.name;$('#thumb').hidden=false}
+$('#attach').onclick=()=>$('#file').click();$('#file').onchange=e=>{setImg(e.target.files[0]);e.target.value=''};
+$('#thumbX').onclick=()=>{if(img)URL.revokeObjectURL(img.url);img=null;$('#thumb').hidden=true};
+const comp=$('#comp');comp.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setImg(it.getAsFile())}});
+['dragenter','dragover'].forEach(k=>comp.addEventListener(k,e=>{e.preventDefault();comp.classList.add('drag')}));
+['dragleave','drop'].forEach(k=>comp.addEventListener(k,e=>{e.preventDefault();comp.classList.remove('drag')}));
+comp.addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f)setImg(f)});
+const LIB=()=>CHAPTERS.map(([ch,ids])=>ids.map(id=>`- ${id}: ${byId[id].name} | ${byId[id].eq.replace(/<[^>]+>/g,'')} | chapter: ${ch} | steps: ${byId[id].steps.map((s,i)=>(i+1)+'. '+s[2]).join('; ')} | views: ${byId[id].views.map(v=>v[0]).join(', ')}`).join('\n')).join('\n');
+function context(){const s=rx.steps[stepIdx()];return`You are a patient organic chemistry tutor inside "Reaction lab", a 3D mechanism viewer used by college students studying on their own.
+The student is currently viewing: ${rx.name} (${rx.eq.replace(/<[^>]+>/g,'')}), at step ${stepIdx()+1} of ${rx.steps.length}: "${s[2]}" — ${s[3]}
+All steps of this reaction: ${rx.steps.map((x,i)=>(i+1)+'. '+x[2]+': '+x[3]).join(' ')}
+3D library (only these can be animated):
+${LIB()}
+Rules:
+- Answer in plain text, no Markdown headings or tables. Keep it short: 2 to 6 sentences unless they ask for more. Use Unicode for charges and subscripts (OH⁻, H₂O).
+- If they give a reaction (typed or in an image), identify the reactants, reagents and conditions, name the mechanism and the major product, then call load_reaction with the closest library id. If nothing in the library fits, say clearly that it can’t be animated yet, explain it in words, and load the closest related model only if it genuinely helps.
+- When explaining a specific stage, call go_to_step so the model shows it; use set_view when a view makes the point (e.g. Newman for anti-periplanar).
+- If an image is unreadable or not chemistry, say so and ask for a clearer crop.
+- Be accurate. If you are unsure, say what you are unsure about.`}
+const tools=[
+ {name:'load_reaction',description:'Load a reaction from the 3D library into the viewer and start the animation.',inputSchema:{type:'object',properties:{id:{type:'string',enum:RX.map(r=>r.id)}},required:['id']},
+  execute:({id})=>{if(!byId[id])throw new Error('Unknown id');loadRxId(id,true);return{ok:true,loaded:byId[id].name,steps:byId[id].steps.map(s=>s[2])}}},
+ {name:'go_to_step',description:'Jump the current reaction to a step (1-based) and play it.',inputSchema:{type:'object',properties:{step:{type:'integer',minimum:1}},required:['step']},
+  execute:({step})=>{goStep((step|0)-1);return{ok:true,step:stepIdx()+1,title:rx.steps[stepIdx()][2]}}},
+ {name:'set_view',description:'Rotate the camera to one of the current reaction’s named views.',inputSchema:{type:'object',properties:{view:{type:'string'}},required:['view']},
+  execute:({view})=>{const v=rx.views.find(x=>x[0].toLowerCase().includes(String(view).toLowerCase().split(' ')[0]));if(!v)throw new Error('Views: '+rx.views.map(x=>x[0]).join(', '));setView(v[1]);return{ok:true,view:v[0]}}},
+ {name:'set_overlays',description:'Show or hide electron arrows and orbitals.',inputSchema:{type:'object',properties:{arrows:{type:'boolean'},orbitals:{type:'boolean'}}},
+  execute:({arrows,orbitals})=>{if(typeof arrows==='boolean'){show.arr=arrows;$('#tArr').setAttribute('aria-pressed',arrows)}if(typeof orbitals==='boolean'){show.orb=orbitals;$('#tOrb').setAttribute('aria-pressed',orbitals)}return{ok:true}}}];
+async function ask(){const q=ta.value.trim();if(busy||(!q&&!img))return;const myImg=img;ta.value='';ta.style.height='';img=null;$('#thumb').hidden=true;
+ bubble('me',q||'(screenshot)',myImg&&myImg.url);
+ if(!sample){const[id,why]=classify(q||'');if(id){loadRxId(id,true);const d=bubble('ai',why||'');note(d,'Loaded '+byId[id].name)}
+  else bubble('ai',(why?why+' ':'')+(myImg?'Reading screenshots and answering questions needs Claude, which works when this page is open on claude.ai while you’re signed in.':'I can only match reactions by name here. To ask questions, open this page on claude.ai while signed in.'));return}
+ busy=true;$('#send').disabled=true;const d=bubble('ai wait','Thinking…');const span=d.querySelector('span');const acts=[];
+ const wrapped=tools.map(tl=>({...tl,execute:inp=>{const r=tl.execute(inp||{});acts.push(tl.name==='load_reaction'?'Loaded '+r.loaded:tl.name==='go_to_step'?'Showing step '+r.step+': '+r.title:tl.name==='set_view'?'View: '+r.view:'Updated overlays');return r}}));
+ const userTurn=(q||'Here is a screenshot of a reaction. What is it, what is the mechanism, and what is the major product?')+(myImg?'\n[Screenshot attached]':'');
+ const msgs=[...hist.slice(-10),{role:'user',content:userTurn}];msgs[0]={role:'user',content:context()+'\n\n---\nStudent: '+msgs[0].content};
+ ctrl=new AbortController();
+ try{const opts={signal:ctrl.signal,tools:wrapped,modelTier:'default',cache:false,onText:({text})=>{d.classList.remove('wait');span.textContent=text;log.scrollTop=log.scrollHeight}};
+  if(myImg&&imgOK)opts.images=[myImg.blob];
+  const r=await sample(msgs,opts);d.classList.remove('wait');span.textContent=r.text||'(no answer)';acts.forEach(a=>note(d,a));
+  hist.push({role:'user',content:userTurn},{role:'assistant',content:r.text||''})}
+ catch(e){d.classList.remove('wait');d.classList.add('err');
+  span.textContent=e&&e.code==='rate_limited'?'Too many questions at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Claude isn’t available on this page for your account.':'Something went wrong getting an answer. Try again.';
+  if(e&&e.text){span.textContent=e.text+'\n\n'+span.textContent}}
+ busy=false;$('#send').disabled=false}
+function greet(){bubble('ai',sample?'Hi! Ask me anything about the reaction on screen, type a reaction you want to see, or paste a screenshot of one from your notes.':'Type a reaction name and I’ll load the closest 3D model. Questions and screenshots need Claude, which works when this page is open on claude.ai while you’re signed in.')}
+(async()=>{const use=window.claude&&window.claude.use;if(use){try{sample=await window.claude.use('sample')}catch(e){sample=null}}
+ if(sample){try{const l=await sample.limits();imgOK=!!(l&&l.images)}catch(e){imgOK=false}}
+ $('#attach').hidden=!(sample&&imgOK);$('#askNote').textContent=sample?(imgOK?'Answers use your claude.ai account. Paste or drop a screenshot here too.':'Answers use your claude.ai account.'):'Running without Claude: reaction names only.';greet()})();
+/*MECH2D*/
+/* ----- start ----- */
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(byId[h]&&h!==rx.id)loadRxId(h,true)});
+loadRxId(byId[location.hash.slice(1)]?location.hash.slice(1):'sn2',!RM);
+try{if(localStorage.getItem('rl-mode')==='2d')setMode(true)}catch(e){}
+requestAnimationFrame(tick);
+window.__lab={RX,setT:x=>{t=x;playing=false},loadRxId,ask};
+})();
+</script>
+</body>
+</html>
