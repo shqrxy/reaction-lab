@@ -29,7 +29,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .btn:hover:not(:disabled){border-color:#c5cfdd;box-shadow:0 2px 8px #13233a14}
 .btn:active:not(:disabled){transform:translateY(1px)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.oic{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#f6f9ff}.oic p{margin:0 0 10px;font-size:14px;line-height:1.45}.oic .btn{width:100%;justify-content:center;text-decoration:none}
+.oic{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#f6f9ff}.oic b#oicT{display:block;font-size:15px;margin:0 0 6px}.oic p,.oic ol{margin:0 0 10px;font-size:14px;line-height:1.45}.oic ol{padding-left:20px}.oic li{margin:2px 0}.oic .btn{width:100%;justify-content:center;text-decoration:none}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.pri:hover:not(:disabled){background:#245fe0;box-shadow:0 4px 14px #2f6df645}
 .btn.ghost{border-color:transparent;background:transparent}
@@ -210,7 +210,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 max(2vw,14px) 40px;font-size:13p
   <header><h2><svg class="i" viewBox="0 0 24 24" style="color:var(--blue)"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask Claude</h2><p>Type a reaction, paste a screenshot of one, or ask about what you’re watching.</p></header>
   <div id="log" aria-live="polite"></div>
   <form class="comp" id="comp" autocomplete="off">
-   <div class="oic" id="oic" hidden><p>Want to ask questions or send a screenshot? Open Reaction lab in Claude and sign in with your own Claude account.</p><a class="btn pri" id="oicBtn" href="https://claude.ai/artifact/8gcFiYLyMVbN3yBT5xrQWf" target="_blank" rel="noopener">Open in Claude<svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
+   <div class="oic" id="oic" hidden><b id="oicT">Sign in to Claude to ask questions</b><ol id="oicSite"><li>Click <b>Open in Claude</b>.</li><li><b>Sign in</b> to your Claude account on the page that opens (or make one).</li><li>Ask your question in the Ask Claude panel there.</li></ol><p id="oicArt" hidden>You’re not signed in, so I can only load reactions by name. Sign in, then come back to this page and reload it.</p><a class="btn pri" id="oicBtn" href="https://claude.ai/artifact/8gcFiYLyMVbN3yBT5xrQWf" target="_blank" rel="noopener"><span id="oicL">Open in Claude</span><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
    <div class="sugs" id="sugs"></div>
    <div class="thumb" id="thumb" hidden><img id="thumbImg" alt="Attached screenshot"><span id="thumbName"></span><button class="btn ghost" type="button" id="thumbX" style="min-height:32px;padding:0 8px;font-size:13px">Remove</button></div>
    <div class="row">
@@ -410,7 +410,7 @@ const tools=[
 async function ask(){const q=ta.value.trim();if(busy||(!q&&!img))return;const myImg=img;ta.value='';ta.style.height='';img=null;$('#thumb').hidden=true;
  bubble('me',q||'(screenshot)',myImg&&myImg.url);
  if(!sample){const[id,why]=classify(q||'');if(id){loadRxId(id,true);const d=bubble('ai',why||'');note(d,'Loaded '+byId[id].name)}
-  else bubble('ai',(why?why+' ':'')+(myImg?'Reading screenshots needs Claude. Use the Open in Claude button below.':'I can only match reactions by name here. To ask questions, use the Open in Claude button below.'));return}
+  else bubble('ai',(why?why+' ':'')+(myImg?'Reading screenshots needs you to be signed in to Claude. See the steps below.':'I can only match reactions by name here. To ask questions, sign in to Claude using the steps below.'));return}
  busy=true;$('#send').disabled=true;const d=bubble('ai wait','Thinking…');const span=d.querySelector('span');const acts=[];
  const wrapped=tools.map(tl=>({...tl,execute:inp=>{const r=tl.execute(inp||{});acts.push(tl.name==='load_reaction'?'Loaded '+r.loaded:tl.name==='go_to_step'?'Showing step '+r.step+': '+r.title:tl.name==='set_view'?'View: '+r.view:'Updated overlays');return r}}));
  const userTurn=(q||'Here is a screenshot of a reaction. What is it, what is the mechanism, and what is the major product?')+(myImg?'\n[Screenshot attached]':'');
@@ -424,10 +424,10 @@ async function ask(){const q=ta.value.trim();if(busy||(!q&&!img))return;const my
   span.textContent=e&&e.code==='rate_limited'?'Too many questions at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Claude isn’t available on this page for your account.':'Something went wrong getting an answer. Try again.';
   if(e&&e.text){span.textContent=e.text+'\n\n'+span.textContent}}
  busy=false;$('#send').disabled=false}
-function greet(){bubble('ai',sample?'Hi! Ask me anything about the reaction on screen, type a reaction you want to see, or paste a screenshot of one from your notes.':'Type a reaction name and I’ll load the closest 3D model. To ask questions or read screenshots, use the Open in Claude button below.')}
+function greet(){bubble('ai',sample?'Hi! Ask me anything about the reaction on screen, type a reaction you want to see, or paste a screenshot of one from your notes.':'Type a reaction name and I’ll load the closest 3D model. To ask questions or read screenshots, sign in to Claude using the steps below.')}
 (async()=>{const use=window.claude&&window.claude.use;if(use){try{sample=await window.claude.use('sample')}catch(e){sample=null}}
  if(sample){try{const l=await sample.limits();imgOK=!!(l&&l.images)}catch(e){imgOK=false}}
- $('#attach').hidden=!(sample&&imgOK);$('#askNote').textContent=sample?(imgOK?'Answers use your claude.ai account. Paste or drop a screenshot here too.':'Answers use your claude.ai account.'):'Running without Claude: reaction names only.';$('#oic').hidden=!!sample;greet()})();
+ $('#attach').hidden=!(sample&&imgOK);$('#askNote').textContent=sample?(imgOK?'Answers use your claude.ai account. Paste or drop a screenshot here too.':'Answers use your claude.ai account.'):'Running without Claude: reaction names only.';if(!sample){const art=!!use;$('#oicSite').hidden=art;$('#oicArt').hidden=!art;if(art){$('#oicBtn').href='https://claude.ai/login';$('#oicL').textContent='Sign in to Claude'}}$('#oic').hidden=!!sample;greet()})();
 /*MECH2D*/
 /* ----- start ----- */
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(byId[h]&&h!==rx.id)loadRxId(h,true)});
